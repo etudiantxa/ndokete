@@ -384,6 +384,11 @@ class _MarketplacePageState extends State<MarketplacePage> {
               icon: const Icon(Icons.refresh),
             ),
           IconButton(
+            tooltip: 'Notifications',
+            onPressed: () => context.push('/notifications'),
+            icon: const Icon(Icons.notifications_outlined, color: AppColors.textPrimary),
+          ),
+          IconButton(
             tooltip: 'Se déconnecter',
             onPressed: () {
               showDialog(

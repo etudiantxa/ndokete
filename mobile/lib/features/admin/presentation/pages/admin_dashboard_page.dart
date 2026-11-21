@@ -473,6 +473,11 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
             onPressed: _loadAdminData,
           ),
           IconButton(
+            icon: const Icon(Icons.notifications_outlined, color: AppColors.textPrimary),
+            tooltip: 'Notifications',
+            onPressed: () => context.push('/notifications'),
+          ),
+          IconButton(
             icon: const Icon(Icons.logout, color: AppColors.error),
             tooltip: 'Se déconnecter',
             onPressed: () {
