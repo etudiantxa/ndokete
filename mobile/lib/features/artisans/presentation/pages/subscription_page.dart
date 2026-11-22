@@ -292,10 +292,12 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
     }
   }
 
-  Future<void> _downloadReceipt(String plan, String method) async {
+  Future<void> _downloadReceipt(String plan) async {
+    final paymentRef = _subData?['paymentRef'] as String? ?? '';
+    final method = paymentRef.contains('ORANGE_MONEY') ? 'ORANGE_MONEY' : 'WAVE';
     final pdf = pw.Document();
     final amount = plan == 'PREMIUM' ? '5 000 FCFA' : plan == 'PREMIUM_PLUS' ? '10 000 FCFA' : '0 FCFA';
-    final operatorName = method == 'WAVE' ? 'Wave Mobile Money' : 'Orange Money';
+    final operatorName = method == 'ORANGE_MONEY' ? 'Orange Money' : 'Wave Mobile Money';
     final today = DateFormat('dd/MM/yyyy à HH:mm', 'fr_FR').format(DateTime.now());
     final ref = 'REC-${DateTime.now().millisecondsSinceEpoch}';
 
@@ -522,7 +524,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
                             foregroundColor: AppColors.primary,
                             side: const BorderSide(color: AppColors.primary),
                           ),
-                          onPressed: () => _downloadReceipt(plan, 'WAVE'),
+                          onPressed: () => _downloadReceipt(plan),
                           icon: const Icon(Icons.download, size: 16),
                           label: const Text('Télécharger le reçu PDF'),
                         ),
