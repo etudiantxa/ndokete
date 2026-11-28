@@ -3,6 +3,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
+import { exec } from 'child_process';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
@@ -77,5 +78,14 @@ async function bootstrap() {
   await app.listen(port);
   console.log(`🚀 NDOKETE API démarrée sur http://localhost:${port}`);
   console.log(`📖 Swagger docs: http://localhost:${port}/api/docs`);
+
+  // Synchronisation Prisma asynchrone en arrière-plan pour éviter tout timeout de port Render
+  exec('npx prisma db push --accept-data-loss', (error, stdout, stderr) => {
+    if (error) {
+      console.error('⚠️ Erreur synchronisation DB au démarrage:', stderr);
+    } else {
+      console.log('✅ Base de données synchronisée avec succès');
+    }
+  });
 }
 bootstrap();
