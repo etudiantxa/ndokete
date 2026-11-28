@@ -3,6 +3,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
+import { spawn } from 'child_process';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
@@ -77,5 +78,16 @@ async function bootstrap() {
   await app.listen(port);
   console.log(`🚀 NDOKETE API démarrée sur http://localhost:${port}`);
   console.log(`📖 Swagger docs: http://localhost:${port}/api/docs`);
+
+  // Lancer prisma db push en arrière-plan (non bloquant pour le port Render)
+  try {
+    const prismaProcess = spawn('node', ['./node_modules/prisma/build/index.js', 'db', 'push', '--accept-data-loss'], {
+      shell: true,
+    });
+    prismaProcess.stdout.on('data', (data) => console.log(`Prisma: ${data}`));
+    prismaProcess.stderr.on('data', (data) => console.error(`Prisma Error: ${data}`));
+  } catch (e) {
+    console.error('Erreur lancement background prisma db push:', e);
+  }
 }
 bootstrap();
