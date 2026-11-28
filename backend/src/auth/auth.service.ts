@@ -74,32 +74,36 @@ export class AuthService {
       });
     }
 
-    // 1. Envoyer une notification push de bienvenue au nouvel utilisateur
-    await this.notificationsService.sendGeneralNotification(
-      user.id,
-      'Bienvenue sur NDOKETE 🇸🇳',
-      dto.role === Role.ARTISAN
-        ? `Votre atelier "${dto.businessName}" est bien enregistré. Gérez vos commandes et votre trésorerie en toute simplicité !`
-        : 'Votre compte client est bien créé. Découvrez les meilleurs artisans et commandez sur la Marketplace !',
-    );
+    try {
+      // 1. Envoyer une notification push de bienvenue au nouvel utilisateur
+      await this.notificationsService.sendGeneralNotification(
+        user.id,
+        'Bienvenue sur NDOKETE 🇸🇳',
+        dto.role === Role.ARTISAN
+          ? `Votre atelier "${dto.businessName}" est bien enregistré. Gérez vos commandes et votre trésorerie en toute simplicité !`
+          : 'Votre compte client est bien créé. Découvrez les meilleurs artisans et commandez sur la Marketplace !',
+      );
 
-    // 2. Notifier tous les administrateurs de la plateforme (In-app + Push Firebase)
-    const admins = await this.prisma.user.findMany({ where: { role: 'ADMIN' } });
-    for (const admin of admins) {
-      if (dto.role === Role.ARTISAN) {
-        await this.notificationsService.sendGeneralNotification(
-          admin.id,
-          '🏪 Nouvel artisan inscrit',
-          `Atelier "${dto.businessName ?? 'Inconnu'}" (${dto.email}) vient de s'inscrire sur la plateforme.`,
-        );
-      } else if (dto.role === Role.CLIENT) {
-        const fullName = `${dto.firstName ?? ''} ${dto.lastName ?? ''}`.trim();
-        await this.notificationsService.sendGeneralNotification(
-          admin.id,
-          '👤 Nouveau client inscrit',
-          `Le client "${fullName.length > 0 ? fullName : dto.email}" vient de s'inscrire sur la plateforme.`,
-        );
+      // 2. Notifier tous les administrateurs de la plateforme (In-app + Push Firebase)
+      const admins = await this.prisma.user.findMany({ where: { role: 'ADMIN' } });
+      for (const admin of admins) {
+        if (dto.role === Role.ARTISAN) {
+          await this.notificationsService.sendGeneralNotification(
+            admin.id,
+            '🏪 Nouvel artisan inscrit',
+            `Atelier "${dto.businessName ?? 'Inconnu'}" (${dto.email}) vient de s'inscrire sur la plateforme.`,
+          );
+        } else if (dto.role === Role.CLIENT) {
+          const fullName = `${dto.firstName ?? ''} ${dto.lastName ?? ''}`.trim();
+          await this.notificationsService.sendGeneralNotification(
+            admin.id,
+            '👤 Nouveau client inscrit',
+            `Le client "${fullName.length > 0 ? fullName : dto.email}" vient de s'inscrire sur la plateforme.`,
+          );
+        }
       }
+    } catch (notifError) {
+      console.error('Erreur non bloquante lors des notifications d’inscription:', notifError);
     }
 
     const tokens = await this.generateTokens(
