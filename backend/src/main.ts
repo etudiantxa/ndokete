@@ -87,6 +87,5 @@ async function bootstrap() {
   await app.listen(port);
   console.log(`🚀 NDOKETE API démarrée sur http://localhost:${port}`);
   console.log(`📖 Swagger docs: http://localhost:${port}/api/docs`);
-  }
 }
 bootstrap();
