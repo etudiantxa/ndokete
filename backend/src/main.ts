@@ -3,7 +3,7 @@ import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
-import { execSync } from 'child_process';
+import { spawn } from 'child_process';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
@@ -75,17 +75,20 @@ async function bootstrap() {
   SwaggerModule.setup('api/docs', app, document);
 
   const port = process.env.PORT || 3000;
-
-  try {
-    console.log('🔄 Synchronisation Prisma avec Supabase (IPv4 Pooler)...');
-    execSync('npx prisma db push --accept-data-loss', { stdio: 'inherit' });
-    console.log('✅ Tables créées et synchronisées avec succès');
-  } catch (e) {
-    console.error('⚠️ Erreur sync Prisma:', e);
-  }
-
   await app.listen(port);
   console.log(`🚀 NDOKETE API démarrée sur http://localhost:${port}`);
   console.log(`📖 Swagger docs: http://localhost:${port}/api/docs`);
+
+  // Synchronisation Prisma asynchrone en arrière-plan (non bloquante)
+  try {
+    console.log('🔄 Lancement de la synchronisation Prisma en arrière-plan...');
+    const prismaProcess = spawn('npx', ['prisma', 'db', 'push', '--accept-data-loss'], {
+      shell: true,
+    });
+    prismaProcess.stdout.on('data', (data) => console.log(`Prisma: ${data}`));
+    prismaProcess.stderr.on('data', (data) => console.error(`Prisma Error: ${data}`));
+  } catch (e) {
+    console.error('Erreur lancement background prisma:', e);
+  }
 }
 bootstrap();
