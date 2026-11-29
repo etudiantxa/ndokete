@@ -3,7 +3,6 @@ import { ValidationPipe } from '@nestjs/common';
 import { SwaggerModule, DocumentBuilder } from '@nestjs/swagger';
 import { IoAdapter } from '@nestjs/platform-socket.io';
 import { WINSTON_MODULE_NEST_PROVIDER } from 'nest-winston';
-import { execSync } from 'child_process';
 import helmet from 'helmet';
 import { AppModule } from './app.module';
 import { ResponseInterceptor } from './common/interceptors/response.interceptor';
@@ -73,15 +72,6 @@ async function bootstrap() {
     .build();
   const document = SwaggerModule.createDocument(app, config);
   SwaggerModule.setup('api/docs', app, document);
-
-  // Synchronisation Prisma synchrone pour garantir que les tables existent avant d'écouter
-  try {
-    console.log('🔄 Synchronisation Prisma avec la base Supabase...');
-    execSync('npx prisma db push --accept-data-loss', { stdio: 'inherit' });
-    console.log('✅ Base de données synchronisée avec succès');
-  } catch (e) {
-    console.error('⚠️ Erreur synchronisation Prisma:', e);
-  }
 
   const port = process.env.PORT || 3000;
   await app.listen(port);
