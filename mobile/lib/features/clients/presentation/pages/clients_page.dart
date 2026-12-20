@@ -25,18 +25,38 @@ class _ClientsPageState extends State<ClientsPage> {
   }
 
   Future<void> _load([String? search]) async {
-    setState(() => _loading = true);
+    // 1. Affichage instantané du cache (0 ms)
+    final cached = HiveService.getAllItems(HiveService.customersBox);
+    if (cached.isNotEmpty) {
+      setState(() {
+        _customers = cached;
+        _loading = false;
+      });
+    } else {
+      setState(() => _loading = true);
+    }
+
     try {
       final client = getIt<ApiClient>();
       final params =
           search != null && search.isNotEmpty ? {'search': search} : null;
       final response = await client.get('/artisans/customers', params: params);
-      setState(() {
-        _customers = (response.data as Map)['data'] as List? ?? [];
-        _loading = false;
-      });
+      final fetchedCustomers = (response.data as Map)['data'] as List? ?? [];
+
+      for (final item in fetchedCustomers) {
+        if (item is Map && item['id'] != null) {
+          await HiveService.saveItem(HiveService.customersBox, item['id'].toString(), Map<String, dynamic>.from(item as Map));
+        }
+      }
+
+      if (mounted) {
+        setState(() {
+          _customers = fetchedCustomers;
+          _loading = false;
+        });
+      }
     } catch (_) {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 

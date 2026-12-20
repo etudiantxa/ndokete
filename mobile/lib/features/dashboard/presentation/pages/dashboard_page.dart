@@ -7,6 +7,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/wolof_dictionary.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/storage/hive_service.dart';
 import '../../../../core/widgets/admin_inspection_banner.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 
@@ -32,6 +33,16 @@ class _DashboardPageState extends State<DashboardPage> {
   }
 
   Future<void> _loadDashboard() async {
+    // 1. Affichage instantané du cache local (0 ms)
+    final cachedData = HiveService.getItem(HiveService.userBox, 'cached_dashboard');
+    if (cachedData != null) {
+      setState(() {
+        _dashboardData = cachedData;
+        _loading = false;
+      });
+    }
+
+    // 2. Mise à jour silencieuse en arrière-plan
     try {
       final client = getIt<ApiClient>();
       final responses = await Future.wait([
@@ -42,13 +53,17 @@ class _DashboardPageState extends State<DashboardPage> {
       final notifsPayload = (responses[1].data as Map)['data'] as List? ?? [];
       final unread = notifsPayload.where((n) => !(n as Map)['isRead']).length;
 
-      setState(() {
-        _dashboardData = data;
-        _unreadNotifications = unread;
-        _loading = false;
-      });
+      await HiveService.saveItem(HiveService.userBox, 'cached_dashboard', data);
+
+      if (mounted) {
+        setState(() {
+          _dashboardData = data;
+          _unreadNotifications = unread;
+          _loading = false;
+        });
+      }
     } catch (_) {
-      setState(() => _loading = false);
+      if (mounted) setState(() => _loading = false);
     }
   }
 

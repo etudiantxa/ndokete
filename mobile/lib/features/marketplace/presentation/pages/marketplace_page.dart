@@ -79,7 +79,16 @@ class _MarketplacePageState extends State<MarketplacePage> {
     } else {
       _currentPage = 1;
       _hasMorePages = true;
-      setState(() => _loading = true);
+
+      // 1. Affichage instantané du cache local (0 ms)
+      final cachedProducts = HiveService.getItem(HiveService.userBox, 'cached_marketplace');
+      if (cachedProducts != null && cachedProducts is List && cachedProducts.isNotEmpty) {
+        _allProducts = cachedProducts;
+        _applyFiltersAndSort();
+        setState(() => _loading = false);
+      } else {
+        setState(() => _loading = true);
+      }
     }
 
     try {
@@ -116,6 +125,7 @@ class _MarketplacePageState extends State<MarketplacePage> {
         _allProducts.addAll(newProducts);
       } else {
         _allProducts = newProducts;
+        await HiveService.saveItem(HiveService.userBox, 'cached_marketplace', newProducts);
       }
 
       _applyFiltersAndSort();

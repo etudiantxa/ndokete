@@ -6,6 +6,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/storage/hive_service.dart';
 
 class OrdersPage extends StatefulWidget {
   const OrdersPage({super.key});
@@ -32,7 +33,18 @@ class _OrdersPageState extends State<OrdersPage> {
 
   Future<void> _loadOrders({String? status, String? search}) async {
     if (!mounted) return;
-    setState(() => _loading = true);
+
+    // 1. Affichage instantané du cache local (0 ms)
+    final cached = HiveService.getAllItems(HiveService.ordersBox);
+    if (cached.isNotEmpty) {
+      setState(() {
+        _orders = cached;
+        _loading = false;
+      });
+    } else {
+      setState(() => _loading = true);
+    }
+
     try {
       final client = getIt<ApiClient>();
       final params = <String, dynamic>{};
@@ -47,9 +59,19 @@ class _OrdersPageState extends State<OrdersPage> {
         client.get('/artisans/orders/urgent'),
       ]);
       if (!mounted) return;
+
+      final fetchedOrders = (ordersResp.data as Map)['data'] as List? ?? [];
+      final fetchedUrgent = (urgentResp.data as Map)['data'] as List? ?? [];
+
+      for (final item in fetchedOrders) {
+        if (item is Map && item['id'] != null) {
+          await HiveService.saveItem(HiveService.ordersBox, item['id'].toString(), Map<String, dynamic>.from(item as Map));
+        }
+      }
+
       setState(() {
-        _orders = (ordersResp.data as Map)['data'] as List? ?? [];
-        _urgentOrders = (urgentResp.data as Map)['data'] as List? ?? [];
+        _orders = fetchedOrders;
+        _urgentOrders = fetchedUrgent;
         _loading = false;
       });
     } catch (_) {

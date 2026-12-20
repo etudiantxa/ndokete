@@ -7,6 +7,7 @@ import 'package:dio/dio.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/storage/hive_service.dart';
 import '../../../auth/presentation/bloc/auth_bloc.dart';
 
 class TreasuryPage extends StatefulWidget {
@@ -31,25 +32,43 @@ class _TreasuryPageState extends State<TreasuryPage> {
   }
 
   Future<void> _load() async {
+    // 1. Affichage instantané du cache local (0 ms)
+    final cached = HiveService.getItem(HiveService.userBox, 'cached_treasury');
+    if (cached != null) {
+      setState(() {
+        _treasury = cached;
+        _loading = false;
+      });
+    }
+
     try {
       final client = getIt<ApiClient>();
       final [treas, weekly] = await Future.wait([
         client.get('/artisans/transactions/treasury?period=$_selectedPeriod'),
         client.get('/artisans/transactions/weekly'),
       ]);
-      setState(() {
-        _treasury = (treas.data as Map)['data'] as Map<String, dynamic>;
-        _weeklyData = (weekly.data as Map)['data'] as List? ?? [];
-        _loading = false;
-      });
+      final treasData = (treas.data as Map)['data'] as Map<String, dynamic>;
+      final weeklyData = (weekly.data as Map)['data'] as List? ?? [];
+
+      await HiveService.saveItem(HiveService.userBox, 'cached_treasury', treasData);
+
+      if (mounted) {
+        setState(() {
+          _treasury = treasData;
+          _weeklyData = weeklyData;
+          _loading = false;
+        });
+      }
     } catch (e) {
       final is403 = (e is DioException && e.response?.statusCode == 403) ||
           e.toString().contains('403') ||
           e.toString().contains('Forbidden');
-      setState(() {
-        if (is403) _accessDenied = true;
-        _loading = false;
-      });
+      if (mounted) {
+        setState(() {
+          if (is403) _accessDenied = true;
+          _loading = false;
+        });
+      }
     }
   }
 
