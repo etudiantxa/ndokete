@@ -8,6 +8,10 @@ describe('SubscriptionsService', () => {
   let service: SubscriptionsService;
 
   const mockPrismaService = {
+    user: {
+      findUnique: jest.fn(),
+      findMany: jest.fn().mockResolvedValue([]),
+    },
     artisan: {
       findUnique: jest.fn(),
     },

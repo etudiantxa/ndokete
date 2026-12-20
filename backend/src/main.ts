@@ -27,8 +27,22 @@ async function bootstrap() {
     next();
   });
 
-  // Sécurité & CORS permissif pour le web et mobile
-  app.use(helmet({ crossOriginResourcePolicy: false }));
+  // En-têtes de sécurité renforcés via Helmet (XSS, Clickjacking, MIME sniffing, HSTS)
+  app.use(
+    helmet({
+      crossOriginResourcePolicy: false,
+      contentSecurityPolicy: false,
+      frameguard: { action: 'deny' },
+      xssFilter: true,
+      noSniff: true,
+      referrerPolicy: { policy: 'strict-origin-when-cross-origin' },
+      hsts: {
+        maxAge: 31536000,
+        includeSubDomains: true,
+        preload: true,
+      },
+    }),
+  );
   app.enableCors({
     origin: true,
     methods: 'GET,HEAD,PUT,PATCH,POST,DELETE,OPTIONS',

@@ -84,7 +84,7 @@ import { AppController } from './app.controller';
     PrismaModule,
     ThrottlerModule.forRoot([{
       ttl: 60,
-      limit: 100,
+      limit: 5, // Protection anti-force brute : max 5 requêtes/minute par IP
     }]),
     AuthModule,
     UsersModule,
