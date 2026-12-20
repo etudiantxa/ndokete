@@ -5,6 +5,7 @@ import '../../domain/entities/user_entity.dart';
 import '../../domain/repositories/auth_repository.dart';
 import '../../domain/usecases/login_usecase.dart';
 import '../../domain/usecases/register_usecase.dart';
+import '../../../../core/storage/hive_service.dart';
 
 // ─── EVENTS ──────────────────────────────────────────────────────────────────
 
@@ -96,18 +97,42 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     required this.registerUseCase,
     required AuthRepository authRepository,
   }) : repository = authRepository,
-       super(AuthInitial()) {
+       super(_getInitialState()) {
     on<AuthCheckRequested>(_onCheckRequested);
     on<AuthLoginRequested>(_onLoginRequested);
     on<AuthRegisterRequested>(_onRegisterRequested);
     on<AuthLogoutRequested>(_onLogoutRequested);
   }
 
+  static AuthState _getInitialState() {
+    try {
+      final cached = HiveService.getItem(HiveService.userBox, 'current_user');
+      if (cached != null && cached is Map) {
+        final artisan = cached['artisan'] as Map?;
+        final user = UserEntity(
+          id: cached['id'] as String? ?? '',
+          email: cached['email'] as String? ?? '',
+          phone: cached['phone'] as String? ?? '',
+          role: cached['role'] as String? ?? 'CLIENT',
+          artisanId: artisan?['id'] as String? ?? cached['artisanId'] as String?,
+          businessName: artisan?['businessName'] as String?,
+          subscriptionPlan: (artisan?['subscription'] as Map?)?['plan'] as String?,
+          isOwner: cached['isOwner'] as bool? ?? true,
+          canManageFinances: cached['canManageFinances'] as bool? ?? true,
+        );
+        return AuthAuthenticated(user);
+      }
+    } catch (_) {}
+    return AuthInitial();
+  }
+
   Future<void> _onCheckRequested(
     AuthCheckRequested event,
     Emitter<AuthState> emit,
   ) async {
-    emit(AuthLoading());
+    if (state is! AuthAuthenticated) {
+      emit(AuthLoading());
+    }
     try {
       final isLoggedIn = await repository.isLoggedIn().timeout(
         const Duration(seconds: 3),
@@ -122,11 +147,17 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
         onTimeout: () => Left('Timeout'),
       );
       result.fold(
-        (error) => emit(AuthUnauthenticated()),
+        (error) {
+          if (state is! AuthAuthenticated) {
+            emit(AuthUnauthenticated());
+          }
+        },
         (user) => emit(AuthAuthenticated(user)),
       );
     } catch (_) {
-      emit(AuthUnauthenticated());
+      if (state is! AuthAuthenticated) {
+        emit(AuthUnauthenticated());
+      }
     }
   }
 
