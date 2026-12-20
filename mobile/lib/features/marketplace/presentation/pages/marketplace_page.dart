@@ -7,6 +7,7 @@ import '../../../../core/theme/app_theme.dart';
 import '../../../../core/utils/image_utils.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/network/api_client.dart';
+import '../../../../core/storage/hive_service.dart';
 import '../../../../core/widgets/ndokete_logout_dialog.dart';
 import 'package:ndokete/features/auth/presentation/bloc/auth_bloc.dart';
 
