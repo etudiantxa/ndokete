@@ -43,6 +43,11 @@ class AppRouter {
               state.matchedLocation.startsWith('/register');
           final user = authState is AuthAuthenticated ? authState.user : null;
 
+          // 1. Ne jamais rediriger vers /login pendant la vérification initiale (AuthInitial / AuthLoading)
+          if (authState is AuthInitial || authState is AuthLoading) {
+            return null;
+          }
+
           if (user != null) {
             final home = user.isAdmin
                 ? '/admin'

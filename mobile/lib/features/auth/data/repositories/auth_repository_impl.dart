@@ -66,14 +66,16 @@ class AuthRepositoryImpl implements AuthRepository {
 
   @override
   Future<Either<String, UserEntity>> getCurrentUser() async {
+    final cached = HiveService.getItem(HiveService.userBox, 'current_user');
     try {
       // D'abord essayer online
       final userData = await remoteDataSource.getMe();
       await HiveService.saveItem(HiveService.userBox, 'current_user', userData);
       return Right(_mapToEntity(userData));
     } on DioException catch (_) {
-      // Fallback offline
-      final cached = HiveService.getItem(HiveService.userBox, 'current_user');
+      if (cached != null) return Right(_mapToEntity(cached));
+      return const Left('Non connecté');
+    } catch (_) {
       if (cached != null) return Right(_mapToEntity(cached));
       return const Left('Non connecté');
     }
