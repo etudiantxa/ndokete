@@ -20,9 +20,6 @@ class HiveService {
 
   static Future<void> registerAdapters() async {
     // Les adaptateurs sont générés par build_runner + hive_generator.
-    // Après avoir annoté vos models avec @HiveType / @HiveField, lancez :
-    //   flutter pub run build_runner build --delete-conflicting-outputs
-    // puis décommentez et importez les adapters générés ici.
   }
 
   static Future<void> openBoxes() async {
@@ -37,6 +34,24 @@ class HiveService {
     ]);
   }
 
+  /// Conversion récursive sécurisée de n'importe quelle Map (y compris les sous-maps et sous-listes imbriquées)
+  /// vers Map<String, dynamic> pour éliminer définitivement les TypeErrors de Dart Web en mode Release.
+  static Map<String, dynamic> deepCastMap(Map map) {
+    return map.map((key, value) {
+      final k = key.toString();
+      if (value is Map) {
+        return MapEntry(k, deepCastMap(value));
+      }
+      if (value is List) {
+        return MapEntry(
+          k,
+          value.map((e) => e is Map ? deepCastMap(e) : e).toList(),
+        );
+      }
+      return MapEntry(k, value);
+    });
+  }
+
   // ── Opérations offline génériques ────────────────────────────────────────
 
   static Future<void> saveItem(
@@ -49,13 +64,17 @@ class HiveService {
     final box = Hive.box<dynamic>(boxName);
     final raw = box.get(key);
     if (raw == null) return null;
-    return Map<String, dynamic>.from(raw as Map);
+    if (raw is Map) {
+      return deepCastMap(raw);
+    }
+    return null;
   }
 
   static List<Map<String, dynamic>> getAllItems(String boxName) {
     final box = Hive.box<dynamic>(boxName);
     return box.values
-        .map((e) => Map<String, dynamic>.from(e as Map))
+        .where((e) => e is Map)
+        .map((e) => deepCastMap(e as Map))
         .toList();
   }
 
@@ -88,7 +107,8 @@ class HiveService {
   static List<Map<String, dynamic>> getPendingSyncItems() {
     final box = Hive.box<dynamic>(syncQueueBox);
     return box.values
-        .map((e) => Map<String, dynamic>.from(e as Map))
+        .where((e) => e is Map)
+        .map((e) => deepCastMap(e as Map))
         .where((e) => e['status'] == 'pending')
         .toList();
   }
@@ -106,7 +126,7 @@ class HiveService {
     final box = Hive.box<dynamic>(syncQueueBox);
     final item = box.get(key) as Map?;
     if (item != null) {
-      await box.put(key, {...Map<String, dynamic>.from(item), 'status': 'synced'});
+      await box.put(key, {...deepCastMap(item), 'status': 'synced'});
     }
   }
 
