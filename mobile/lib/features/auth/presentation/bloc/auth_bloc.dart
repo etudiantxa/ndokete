@@ -108,15 +108,19 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     try {
       final cached = HiveService.getItem(HiveService.userBox, 'current_user');
       if (cached != null && cached is Map) {
-        final artisan = cached['artisan'] as Map?;
+        final artisanRaw = cached['artisan'];
+        final artisan = artisanRaw is Map ? Map<String, dynamic>.from(artisanRaw) : null;
+        final subRaw = artisan?['subscription'];
+        final subscription = subRaw is Map ? Map<String, dynamic>.from(subRaw) : null;
+
         final user = UserEntity(
-          id: cached['id'] as String? ?? '',
-          email: cached['email'] as String? ?? '',
-          phone: cached['phone'] as String? ?? '',
-          role: cached['role'] as String? ?? 'CLIENT',
-          artisanId: artisan?['id'] as String? ?? cached['artisanId'] as String?,
-          businessName: artisan?['businessName'] as String?,
-          subscriptionPlan: (artisan?['subscription'] as Map?)?['plan'] as String?,
+          id: (cached['id'] ?? '').toString(),
+          email: (cached['email'] ?? '').toString(),
+          phone: (cached['phone'] ?? '').toString(),
+          role: (cached['role'] ?? 'CLIENT').toString(),
+          artisanId: artisan?['id']?.toString() ?? cached['artisanId']?.toString(),
+          businessName: artisan?['businessName']?.toString(),
+          subscriptionPlan: subscription?['plan']?.toString(),
           isOwner: cached['isOwner'] as bool? ?? true,
           canManageFinances: cached['canManageFinances'] as bool? ?? true,
         );

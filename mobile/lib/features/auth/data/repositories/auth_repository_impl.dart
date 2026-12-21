@@ -87,16 +87,20 @@ class AuthRepositoryImpl implements AuthRepository {
   @override
   Future<bool> isLoggedIn() => remoteDataSource.isLoggedIn();
 
-  UserEntity _mapToEntity(Map<String, dynamic> data) {
-    final artisan = data['artisan'] as Map<String, dynamic>?;
+  UserEntity _mapToEntity(Map data) {
+    final artisanRaw = data['artisan'];
+    final artisan = artisanRaw is Map ? Map<String, dynamic>.from(artisanRaw) : null;
+    final subRaw = artisan?['subscription'];
+    final subscription = subRaw is Map ? Map<String, dynamic>.from(subRaw) : null;
+
     return UserEntity(
-      id: data['id'] as String? ?? '',
-      email: data['email'] as String? ?? '',
-      phone: data['phone'] as String? ?? '',
-      role: data['role'] as String? ?? 'CLIENT',
-      artisanId: artisan?['id'] as String? ?? data['artisanId'] as String?,
-      businessName: artisan?['businessName'] as String?,
-      subscriptionPlan: (artisan?['subscription'] as Map?)?['plan'] as String?,
+      id: (data['id'] ?? '').toString(),
+      email: (data['email'] ?? '').toString(),
+      phone: (data['phone'] ?? '').toString(),
+      role: (data['role'] ?? 'CLIENT').toString(),
+      artisanId: artisan?['id']?.toString() ?? data['artisanId']?.toString(),
+      businessName: artisan?['businessName']?.toString(),
+      subscriptionPlan: subscription?['plan']?.toString(),
       isOwner: data['isOwner'] as bool? ?? true,
       canManageFinances: data['canManageFinances'] as bool? ?? true,
     );

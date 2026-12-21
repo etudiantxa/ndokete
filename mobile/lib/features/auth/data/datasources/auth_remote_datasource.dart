@@ -84,7 +84,8 @@ class AuthRemoteDatasource {
 
   Future<Map<String, dynamic>> getMe() async {
     final response = await _client.get('/users/me');
-    return (response.data as Map<String, dynamic>)['data'] as Map<String, dynamic>;
+    final rawData = (response.data as Map)['data'];
+    return rawData is Map ? Map<String, dynamic>.from(rawData) : <String, dynamic>{};
   }
 
   Future<void> logout() async {
