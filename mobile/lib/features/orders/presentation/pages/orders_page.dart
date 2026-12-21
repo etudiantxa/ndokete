@@ -34,11 +34,27 @@ class _OrdersPageState extends State<OrdersPage> {
   Future<void> _loadOrders({String? status, String? search}) async {
     if (!mounted) return;
 
-    // 1. Affichage instantané du cache local (0 ms)
-    final cached = HiveService.getAllItems(HiveService.ordersBox);
-    if (cached.isNotEmpty) {
+    final targetStatus = status ?? _selectedTab;
+    final targetSearch = search ?? _searchCtrl.text;
+
+    // 1. Filtrage instantané du cache local par statut et recherche (0 ms)
+    final cachedAll = HiveService.getAllItems(HiveService.ordersBox);
+    if (cachedAll.isNotEmpty) {
+      final key = _statusKey(targetStatus);
+      var filtered = cachedAll;
+      if (key.isNotEmpty) {
+        filtered = filtered.where((item) => item['status'] == key).toList();
+      }
+      if (targetSearch.trim().isNotEmpty) {
+        final query = targetSearch.trim().toLowerCase();
+        filtered = filtered.where((item) {
+          final title = (item['title'] ?? '').toString().toLowerCase();
+          final customerName = (item['customer']?['name'] ?? '').toString().toLowerCase();
+          return title.contains(query) || customerName.contains(query);
+        }).toList();
+      }
       setState(() {
-        _orders = cached;
+        _orders = filtered;
         _loading = false;
       });
     } else {
@@ -48,11 +64,11 @@ class _OrdersPageState extends State<OrdersPage> {
     try {
       final client = getIt<ApiClient>();
       final params = <String, dynamic>{};
-      if (status != null && _statusKey(status).isNotEmpty) {
-        params['status'] = _statusKey(status);
+      if (_statusKey(targetStatus).isNotEmpty) {
+        params['status'] = _statusKey(targetStatus);
       }
-      if (search != null && search.trim().isNotEmpty) {
-        params['search'] = search.trim();
+      if (targetSearch.trim().isNotEmpty) {
+        params['search'] = targetSearch.trim();
       }
       final [ordersResp, urgentResp] = await Future.wait([
         client.get('/artisans/orders', params: params.isEmpty ? null : params),
