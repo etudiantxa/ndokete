@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
+import 'package:hive_flutter/hive_flutter.dart';
 import '../../../../core/network/api_client.dart';
 import '../../../../core/storage/web_safe_storage.dart';
+import '../../../../core/storage/hive_service.dart';
 
 class AuthRemoteDatasource {
   final ApiClient _client;
@@ -91,6 +93,13 @@ class AuthRemoteDatasource {
       await _client.post('/auth/logout', data: {'refreshToken': refreshToken});
     } catch (_) {}
     await _storage.deleteAll();
+    try {
+      if (Hive.isBoxOpen(HiveService.userBox)) await Hive.box(HiveService.userBox).clear();
+      if (Hive.isBoxOpen(HiveService.ordersBox)) await Hive.box(HiveService.ordersBox).clear();
+      if (Hive.isBoxOpen(HiveService.customersBox)) await Hive.box(HiveService.customersBox).clear();
+      if (Hive.isBoxOpen(HiveService.stockBox)) await Hive.box(HiveService.stockBox).clear();
+      if (Hive.isBoxOpen(HiveService.transactionsBox)) await Hive.box(HiveService.transactionsBox).clear();
+    } catch (_) {}
   }
 
   Future<bool> isLoggedIn() async {

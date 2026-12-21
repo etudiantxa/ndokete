@@ -365,7 +365,24 @@ class _TreasuryPageState extends State<TreasuryPage> {
                     ],
                   ),
                   const SizedBox(height: 8),
-                  ...?((_treasury?['recentTransactions'] as List?)?.map(
+                  if ((_treasury?['recentTransactions'] as List? ?? []).isEmpty)
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      margin: const EdgeInsets.only(top: 4),
+                      decoration: BoxDecoration(
+                        color: AppColors.cardDark,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.dividerDark),
+                      ),
+                      child: const Center(
+                        child: Text(
+                          'Aucune transaction enregistrée pour cette période',
+                          style: TextStyle(color: AppColors.textSecondary, fontSize: 13),
+                        ),
+                      ),
+                    )
+                  else
+                    ...?((_treasury?['recentTransactions'] as List?)?.map(
                         (tx) => Container(
                           margin: const EdgeInsets.only(bottom: 8),
                           padding: const EdgeInsets.all(12),
