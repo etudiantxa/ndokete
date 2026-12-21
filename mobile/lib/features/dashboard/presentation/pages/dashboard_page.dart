@@ -37,7 +37,7 @@ class _DashboardPageState extends State<DashboardPage> {
     final cachedData = HiveService.getItem(HiveService.userBox, 'cached_dashboard');
     if (cachedData != null) {
       setState(() {
-        _dashboardData = cachedData;
+        _dashboardData = Map<String, dynamic>.from(cachedData);
         _loading = false;
       });
     }
@@ -49,7 +49,8 @@ class _DashboardPageState extends State<DashboardPage> {
         client.get('/artisans/dashboard'),
         client.get('/notifications'),
       ]);
-      final data = (responses[0].data as Map<String, dynamic>)['data'] as Map<String, dynamic>;
+      final dataRaw = (responses[0].data as Map)['data'];
+      final data = dataRaw is Map ? Map<String, dynamic>.from(dataRaw) : <String, dynamic>{};
       final notifsPayload = (responses[1].data as Map)['data'] as List? ?? [];
       final unread = notifsPayload.where((n) => !(n as Map)['isRead']).length;
 

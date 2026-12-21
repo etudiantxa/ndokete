@@ -36,7 +36,7 @@ class _TreasuryPageState extends State<TreasuryPage> {
     final cached = HiveService.getItem(HiveService.userBox, 'cached_treasury');
     if (cached != null) {
       setState(() {
-        _treasury = cached;
+        _treasury = Map<String, dynamic>.from(cached);
         _loading = false;
       });
     }
@@ -47,8 +47,11 @@ class _TreasuryPageState extends State<TreasuryPage> {
         client.get('/artisans/transactions/treasury?period=$_selectedPeriod'),
         client.get('/artisans/transactions/weekly'),
       ]);
-      final treasData = (treas.data as Map)['data'] as Map<String, dynamic>;
-      final weeklyData = (weekly.data as Map)['data'] as List? ?? [];
+      final treasRaw = (treas.data as Map)['data'];
+      final weeklyRaw = (weekly.data as Map)['data'];
+
+      final treasData = treasRaw is Map ? Map<String, dynamic>.from(treasRaw) : <String, dynamic>{};
+      final weeklyData = weeklyRaw is List ? weeklyRaw : [];
 
       await HiveService.saveItem(HiveService.userBox, 'cached_treasury', treasData);
 
