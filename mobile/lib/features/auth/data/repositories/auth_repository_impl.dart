@@ -107,6 +107,13 @@ class AuthRepositoryImpl implements AuthRepository {
   }
 
   String _handleDioError(DioException e) {
+    final data = e.response?.data;
+    if (data is Map &&
+        data['message'] != null &&
+        data['message'].toString().isNotEmpty &&
+        data['message'].toString() != 'Unauthorized') {
+      return data['message'].toString();
+    }
     if (e.response?.statusCode == 401) {
       return 'Identifiants incorrects (Email ou mot de passe invalide)';
     }
@@ -115,13 +122,6 @@ class AuthRepositoryImpl implements AuthRepository {
     }
     if (e.response?.statusCode == 403) {
       return 'Accès non autorisé';
-    }
-    final data = e.response?.data;
-    if (data is Map &&
-        data['message'] != null &&
-        data['message'].toString().isNotEmpty &&
-        data['message'].toString() != 'Unauthorized') {
-      return data['message'].toString();
     }
     if (e.type == DioExceptionType.connectionTimeout ||
         e.type == DioExceptionType.receiveTimeout) {
