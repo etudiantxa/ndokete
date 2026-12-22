@@ -243,11 +243,19 @@ class _StockPageState extends State<StockPage> {
   }
 
   Future<void> _loadStock([String? category]) async {
-    // 1. Affichage instantané du cache (0 ms)
-    final cached = HiveService.getAllItems(HiveService.stockBox);
-    if (cached.isNotEmpty) {
+    if (!mounted) return;
+
+    final targetCategory = category ?? _selectedCategory;
+
+    // 1. Filtrage instantané du cache local par catégorie (0 ms)
+    final cachedAll = HiveService.getAllItems(HiveService.stockBox);
+    if (cachedAll.isNotEmpty) {
+      var filtered = cachedAll;
+      if (targetCategory != 'Tout') {
+        filtered = filtered.where((item) => item['category'] == targetCategory).toList();
+      }
       setState(() {
-        _items = cached;
+        _items = filtered;
         _loading = false;
       });
     } else {
@@ -257,7 +265,7 @@ class _StockPageState extends State<StockPage> {
     try {
       final client = getIt<ApiClient>();
       final params = <String, dynamic>{};
-      if (category != null && category != 'Tout') params['category'] = category;
+      if (targetCategory != 'Tout') params['category'] = targetCategory;
       final response = await client.get('/artisans/stock', params: params);
       final fetchedItems = (response.data as Map)['data'] as List? ?? [];
 
