@@ -15,13 +15,15 @@ async function bootstrap() {
   // Logger Winston
   app.useLogger(app.get(WINSTON_MODULE_NEST_PROVIDER));
 
-  // Middleware CORS preflight universel pour intercepter toutes les requêtes OPTIONS
+  // Middleware CORS preflight universel conforme aux normes W3C / Web (sans joker * avec credentials)
   app.use((req: any, res: any, next: any) => {
+    const origin = req.headers.origin || 'https://www.ndokete.com';
+    res.header('Access-Control-Allow-Origin', origin);
+    res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS,HEAD');
+    res.header('Access-Control-Allow-Headers', req.headers['access-control-request-headers'] || 'Content-Type, Authorization, X-Requested-With, Accept, x-artisan-id, X-Artisan-Id');
+    res.header('Access-Control-Allow-Credentials', 'true');
+
     if (req.method === 'OPTIONS') {
-      res.header('Access-Control-Allow-Origin', req.headers.origin || '*');
-      res.header('Access-Control-Allow-Methods', 'GET,POST,PUT,PATCH,DELETE,OPTIONS,HEAD');
-      res.header('Access-Control-Allow-Headers', req.headers['access-control-request-headers'] || '*');
-      res.header('Access-Control-Allow-Credentials', 'true');
       return res.status(204).send();
     }
     next();
