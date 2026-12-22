@@ -3,6 +3,7 @@ import {
   UnauthorizedException,
   ConflictException,
   BadRequestException,
+  ForbiddenException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -136,15 +137,18 @@ export class AuthService {
           { phone: rawIdentifier },
           { phone: rawIdentifier.replace(/[^0-9+]/g, '') },
         ],
-        isActive: true,
       },
       include: { artisan: { select: { id: true } } },
     });
 
     if (!user) throw new UnauthorizedException('Compte non trouvé. Vérifiez votre email ou téléphone.');
 
+    if (user.isActive === false) {
+      throw new ForbiddenException('Ce compte a été désactivé par un administrateur.');
+    }
+
     const passwordValid = await bcrypt.compare(dto.password, user.passwordHash);
-    if (!passwordValid) throw new UnauthorizedException('Mot de passe incorrect.');
+    if (!passwordValid) throw new UnauthorizedException('Mot de passe incorrect pour cet email.');
 
     let isOwner = true;
     let canManageFinances = true;
