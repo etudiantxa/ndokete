@@ -125,19 +125,26 @@ export class AuthService {
   }
 
   async login(dto: LoginDto) {
-    // Chercher par email ou téléphone
+    const cleanIdentifier = dto.identifier.trim().toLowerCase();
+    const rawIdentifier = dto.identifier.trim();
+
+    // Chercher par email (insensible à la casse/espaces) ou téléphone
     const user = await this.prisma.user.findFirst({
       where: {
-        OR: [{ email: dto.identifier }, { phone: dto.identifier }],
+        OR: [
+          { email: { equals: cleanIdentifier, mode: 'insensitive' } },
+          { phone: rawIdentifier },
+          { phone: rawIdentifier.replace(/[^0-9+]/g, '') },
+        ],
         isActive: true,
       },
       include: { artisan: { select: { id: true } } },
     });
 
-    if (!user) throw new UnauthorizedException('Identifiants incorrects');
+    if (!user) throw new UnauthorizedException('Compte non trouvé. Vérifiez votre email ou téléphone.');
 
     const passwordValid = await bcrypt.compare(dto.password, user.passwordHash);
-    if (!passwordValid) throw new UnauthorizedException('Identifiants incorrects');
+    if (!passwordValid) throw new UnauthorizedException('Mot de passe incorrect.');
 
     let isOwner = true;
     let canManageFinances = true;
