@@ -30,6 +30,8 @@ class _StockPageState extends State<StockPage> {
     final quantityCtrl = TextEditingController();
     final unitCtrl = TextEditingController(text: 'm');
     final thresholdCtrl = TextEditingController(text: '5');
+    final costPerUnitCtrl = TextEditingController();
+    final supplierCtrl = TextEditingController();
     final Map<String, String> categoryPhotos = {
       'Tissus': 'https://images.unsplash.com/photo-1584917865442-de89df76afd3?w=800',
       'Fils': 'https://images.unsplash.com/photo-1606760227091-3dd870d97f1d?w=800',
@@ -97,11 +99,30 @@ class _StockPageState extends State<StockPage> {
                 ),
               ]),
               const SizedBox(height: 12),
+              Row(children: [
+                Expanded(
+                  child: TextFormField(
+                    controller: thresholdCtrl,
+                    keyboardType: TextInputType.number,
+                    style: const TextStyle(color: AppColors.textPrimary),
+                    decoration: const InputDecoration(labelText: 'Seuil d\'alerte'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: TextFormField(
+                    controller: costPerUnitCtrl,
+                    keyboardType: TextInputType.number,
+                    style: const TextStyle(color: AppColors.textPrimary),
+                    decoration: const InputDecoration(labelText: 'Prix d\'achat/unité (FCFA)'),
+                  ),
+                ),
+              ]),
+              const SizedBox(height: 12),
               TextFormField(
-                controller: thresholdCtrl,
-                keyboardType: TextInputType.number,
+                controller: supplierCtrl,
                 style: const TextStyle(color: AppColors.textPrimary),
-                decoration: const InputDecoration(labelText: 'Seuil d\'alerte'),
+                decoration: const InputDecoration(labelText: 'Fournisseur / Emplacement (ex: Marché HLM)'),
               ),
               const SizedBox(height: 12),
               const Text('Photo de l’article par catégorie', style: TextStyle(color: AppColors.textSecondary, fontSize: 12)),
@@ -169,6 +190,8 @@ class _StockPageState extends State<StockPage> {
                       'quantity': double.tryParse(quantityCtrl.text) ?? 0,
                       'unit': unitCtrl.text,
                       'alertThreshold': double.tryParse(thresholdCtrl.text) ?? 5,
+                      'costPerUnit': int.tryParse(costPerUnitCtrl.text) ?? 0,
+                      if (supplierCtrl.text.isNotEmpty) 'supplier': supplierCtrl.text,
                       if (photoUrl != null) 'photo': photoUrl,
                     });
                     _loadStock();
@@ -450,7 +473,7 @@ class _StockItemCard extends StatelessWidget {
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              '${item['category'] as String? ?? 'Matière'}${dateStr.isEmpty ? '' : ' · $dateStr'}${author != null ? ' ($author)' : ''}',
+                              '${item['category'] as String? ?? 'Matière'}${item['costPerUnit'] != null && (item['costPerUnit'] as num) > 0 ? ' · ${NumberFormat('#,###', 'fr_FR').format(item['costPerUnit'])} F/$unit' : ''}${item['supplier'] != null && item['supplier'].toString().isNotEmpty ? ' · 📍 ${item['supplier']}' : ''}',
                               style: const TextStyle(color: AppColors.textSecondary, fontSize: 11),
                             ),
                           ],

@@ -465,7 +465,64 @@ class _StockDetailPageState extends State<StockDetailPage> {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 12),
+                  if (item['costPerUnit'] != null && (item['costPerUnit'] as num) > 0) ...[
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: AppColors.cardDark,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.dividerDark),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.monetization_on_outlined, color: AppColors.primary, size: 20),
+                          const SizedBox(width: 10),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('Prix d’achat unitaire', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                              const SizedBox(height: 2),
+                              Text(
+                                '${NumberFormat('#,###', 'fr_FR').format(item['costPerUnit'])} FCFA / ${item['unit']}',
+                                style: const TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  if (item['supplier'] != null && item['supplier'].toString().isNotEmpty) ...[
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: AppColors.cardDark,
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: AppColors.dividerDark),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.location_on_outlined, color: AppColors.secondary, size: 20),
+                          const SizedBox(width: 10),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text('Fournisseur / Emplacement', style: TextStyle(color: AppColors.textSecondary, fontSize: 11)),
+                              const SizedBox(height: 2),
+                              Text(
+                                item['supplier'].toString(),
+                                style: const TextStyle(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.bold),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                  ],
+                  const SizedBox(height: 12),
 
                   // Historique récent
                   const Row(
