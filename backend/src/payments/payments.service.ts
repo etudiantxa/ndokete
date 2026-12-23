@@ -33,7 +33,8 @@ export class PaymentsService {
   async initiatePayment(dto: InitiatePaymentDto) {
     const rawAmount = typeof dto.amount === 'string' ? parseFloat(dto.amount) : (dto.amount as number);
     const amount = Math.round(rawAmount || 1);
-    const method = ((dto.method || 'WAVE').toUpperCase() === 'ORANGE_MONEY') ? 'ORANGE_MONEY' : 'WAVE';
+    const methodUpper = (dto.method || 'WAVE').toUpperCase();
+    const method = methodUpper === 'ORANGE_MONEY' ? 'ORANGE_MONEY' : (methodUpper === 'SASPAY' ? 'SASPAY' : 'WAVE');
     const phone = dto.phone || '+221770000000';
 
     if (!dto.orderId && !dto.marketplaceOrderId) {
@@ -41,7 +42,6 @@ export class PaymentsService {
     }
 
     const commission = Math.round((amount * this.commissionPct) / 100);
-    const waveApiKey = this.config.get<string>('WAVE_API_KEY');
 
     const cleanDto: InitiatePaymentDto = {
       orderId: dto.orderId ? String(dto.orderId) : undefined,
@@ -51,7 +51,11 @@ export class PaymentsService {
       phone,
     };
 
-    // Mode simulation Sandbox si la clé API Wave réelle n'est pas configurée
+    if (methodUpper === 'SASPAY') {
+      return this.initiateSasPayPayment(cleanDto, commission);
+    }
+
+    const waveApiKey = this.config.get<string>('WAVE_API_KEY');
     if (!waveApiKey || waveApiKey === 'your_wave_api_key' || waveApiKey.trim() === '') {
       return this.initiateSandboxPayment(cleanDto, commission);
     }
@@ -387,6 +391,81 @@ export class PaymentsService {
       await this.confirmPayment(payload.order_id, payload.pay_token, 'ORANGE_MONEY', payload);
     }
     return { received: true };
+  }
+
+  // ── SASPAY ────────────────────────────────────────────────────────────────
+  private async initiateSasPayPayment(dto: InitiatePaymentDto, commission: number) {
+    try {
+      const saspaySecretKey = this.config.get<string>('SASPAY_SECRET_KEY') || 'sk_test_69IXcYZ8NUT8';
+      const isSandbox = this.config.get('SASPAY_ENV', 'sandbox') === 'sandbox';
+      const baseUrl = isSandbox
+        ? 'https://sandbox-api.saspay.me/api/v1'
+        : 'https://api.saspay.me/api/v1';
+
+      const response = await axios.post(
+        `${baseUrl}/checkout-sessions/`,
+        {
+          amount: String(dto.amount),
+          currency: 'XOF',
+          customer_name: 'Client NDOKETE',
+          customer_email: 'client@ndokete.sn',
+          metadata: {
+            orderId: dto.orderId || dto.marketplaceOrderId,
+          },
+        },
+        {
+          headers: {
+            Authorization: `Bearer ${saspaySecretKey}`,
+            'Content-Type': 'application/json',
+          },
+        },
+      );
+
+      const checkoutData = response.data;
+      const checkoutUrl = checkoutData?.url || checkoutData?.checkout_url || checkoutData?.redirect_url;
+      const reference = checkoutData?.id || checkoutData?.reference || `SAS_${Date.now()}`;
+
+      const payment = await this.prisma.payment.create({
+        data: {
+          orderId: dto.orderId || null,
+          marketplaceOrderId: dto.marketplaceOrderId || null,
+          amount: dto.amount,
+          method: 'WAVE',
+          status: 'EN_ATTENTE',
+          reference,
+          commission,
+          commissionPct: this.commissionPct,
+        },
+      });
+
+      return {
+        data: {
+          paymentId: payment.id,
+          checkoutUrl: checkoutUrl || `${this.config.get('APP_URL')}/payment/success`,
+          reference,
+        },
+        message: 'Paiement SasPay initié avec succès',
+      };
+    } catch (error) {
+      this.logger.error('Erreur SasPay API, bascule sur le mode Sandbox', error);
+      return this.initiateSandboxPayment(dto, commission);
+    }
+  }
+
+  async handleSasPayWebhook(payload: any) {
+    this.logger.log(`Webhook SasPay reçu: ${JSON.stringify(payload)}`);
+    const reference = payload?.id || payload?.data?.id || payload?.checkout_session_id;
+    const status = payload?.status || payload?.event || payload?.data?.status;
+
+    if (status === 'completed' || status === 'checkout.session.completed' || status === 'paid' || status === 'SUCCESS') {
+      const payment = await this.prisma.payment.findFirst({
+        where: { OR: [{ reference }, { id: reference }] },
+      });
+      if (payment) {
+        return this.sandboxConfirmPayment(payment.id);
+      }
+    }
+    return { success: true };
   }
 
   private async confirmPayment(

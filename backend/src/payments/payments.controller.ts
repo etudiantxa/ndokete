@@ -40,4 +40,11 @@ export class PaymentsController {
   orangeMoneyWebhook(@Body() payload: any) {
     return this.paymentsService.handleOrangeMoneyWebhook(payload);
   }
+
+  @Public()
+  @Post('webhook/saspay')
+  @ApiOperation({ summary: 'Webhook SasPay (confirmations de paiement)' })
+  saspayWebhook(@Body() payload: any) {
+    return this.paymentsService.handleSasPayWebhook(payload);
+  }
 }
