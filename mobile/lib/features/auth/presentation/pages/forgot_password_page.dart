@@ -114,7 +114,7 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: Container(
-              maxWidth: 480,
+              constraints: const BoxConstraints(maxWidth: 480),
               decoration: BoxDecoration(
                 color: AppColors.surfaceDark,
                 borderRadius: BorderRadius.circular(20),
