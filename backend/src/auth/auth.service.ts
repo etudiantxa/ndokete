@@ -206,8 +206,10 @@ export class AuthService {
       },
     });
 
-    // Envoi de l'email HTML professionnel avec le code OTP
-    await this.sendOtpEmail(cleanEmail, otp);
+    // Envoi de l'email HTML non-bloquant en arrière-plan
+    this.sendOtpEmail(cleanEmail, otp).catch((err) =>
+      this.logger.error(`Erreur arrière-plan envoi email OTP: ${err.message}`),
+    );
 
     try {
       await this.notificationsService.sendGeneralNotification(
