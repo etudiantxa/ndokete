@@ -181,30 +181,39 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                         ),
                         child: Column(
                           children: [
+                            const Icon(Icons.mark_email_read_outlined, color: AppColors.primary, size: 32),
+                            const SizedBox(height: 8),
                             const Text(
-                              'CODE OTP DE RÉINITIALISATION',
+                              'E-MAIL ENVOYÉ AVEC SUCCÈS 📩',
                               style: TextStyle(
                                 color: AppColors.primary,
-                                fontSize: 11,
+                                fontSize: 12,
                                 fontWeight: FontWeight.bold,
                                 letterSpacing: 1,
                               ),
                             ),
                             const SizedBox(height: 6),
                             Text(
-                              _generatedOtp ?? 'Vérifiez la colonne resetOtp sur Supabase',
-                              style: TextStyle(
+                              'Un code à 6 chiffres a été envoyé à ${_emailCtrl.text}.',
+                              textAlign: TextAlign.center,
+                              style: const TextStyle(
                                 color: AppColors.textPrimary,
-                                fontSize: _generatedOtp != null ? 28 : 13,
-                                fontWeight: FontWeight.bold,
-                                letterSpacing: _generatedOtp != null ? 6 : 0,
+                                fontSize: 13,
                               ),
                             ),
                             const SizedBox(height: 4),
                             const Text(
-                              'Entrez ce code à 6 chiffres ci-dessous pour valider',
+                              'Veuillez ouvrir votre boîte e-mail (ou vos spams) et saisir le code ci-dessous.',
+                              textAlign: TextAlign.center,
                               style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
                             ),
+                            if (_generatedOtp != null) ...[
+                              const SizedBox(height: 8),
+                              SelectableText(
+                                'Code OTP : $_generatedOtp',
+                                style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 14),
+                              ),
+                            ],
                           ],
                         ),
                       ),
