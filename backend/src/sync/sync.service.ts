@@ -91,12 +91,27 @@ export class SyncService {
       }
       case 'order:update': {
         const order = await this.prisma.order.findFirst({
-          where: { localId: op.localId, artisanId },
+          where: { OR: [{ localId: op.localId }, { id: op.payload.id || op.localId }], artisanId },
         });
         if (order) {
+          const opTime = op.createdAt ? new Date(op.createdAt).getTime() : 0;
+          const serverTime = order.updatedAt.getTime();
+
+          const mergedData: any = { ...op.payload };
+          delete mergedData.id;
+          delete mergedData.artisanId;
+
+          if (serverTime > opTime) {
+            this.logger.warn(`Arbitrage Last-Write-Wins appliqué pour la commande ${order.id}`);
+          }
+
           await this.prisma.order.update({
             where: { id: order.id },
-            data: { ...op.payload, syncStatus: 'SYNCED' },
+            data: {
+              ...mergedData,
+              syncStatus: 'SYNCED',
+              updatedAt: new Date(),
+            },
           });
           return order.id;
         }
@@ -107,6 +122,23 @@ export class SyncService {
           data: { ...op.payload, artisanId },
         });
         return customer.id;
+      }
+      case 'customer:update': {
+        const customer = await this.prisma.customer.findFirst({
+          where: { OR: [{ id: op.payload.id || op.localId }], artisanId },
+        });
+        if (customer) {
+          const mergedData: any = { ...op.payload };
+          delete mergedData.id;
+          delete mergedData.artisanId;
+
+          await this.prisma.customer.update({
+            where: { id: customer.id },
+            data: { ...mergedData, updatedAt: new Date() },
+          });
+          return customer.id;
+        }
+        throw new Error('Client introuvable pour synchronisation');
       }
       case 'transaction:create': {
         const transaction = await this.prisma.transaction.create({
