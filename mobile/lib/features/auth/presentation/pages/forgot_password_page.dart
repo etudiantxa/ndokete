@@ -171,33 +171,44 @@ class _ForgotPasswordPageState extends State<ForgotPasswordPage> {
                     const SizedBox(height: 16),
 
                     if (_otpSent) ...[
-                      if (_generatedOtp != null) ...[
-                        Container(
-                          padding: const EdgeInsets.all(12),
-                          decoration: BoxDecoration(
-                            color: AppColors.primary.withValues(alpha: 0.15),
-                            borderRadius: BorderRadius.circular(10),
-                            border: Border.all(color: AppColors.primary),
-                          ),
-                          child: Row(
-                            children: [
-                              const Icon(Icons.vpn_key_outlined, color: AppColors.primary, size: 20),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Text(
-                                  'Code de test généré : $_generatedOtp',
-                                  style: const TextStyle(
-                                    color: AppColors.textPrimary,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 14,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: AppColors.primary.withValues(alpha: 0.15),
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: AppColors.primary, width: 1.5),
                         ),
-                        const SizedBox(height: 16),
-                      ],
+                        child: Column(
+                          children: [
+                            const Text(
+                              'CODE OTP DE RÉINITIALISATION',
+                              style: TextStyle(
+                                color: AppColors.primary,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 1,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              _generatedOtp ?? 'Vérifiez la colonne resetOtp sur Supabase',
+                              style: TextStyle(
+                                color: AppColors.textPrimary,
+                                fontSize: _generatedOtp != null ? 28 : 13,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: _generatedOtp != null ? 6 : 0,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            const Text(
+                              'Entrez ce code à 6 chiffres ci-dessous pour valider',
+                              style: TextStyle(color: AppColors.textSecondary, fontSize: 11),
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 16),
 
                       // Code OTP
                       TextFormField(
