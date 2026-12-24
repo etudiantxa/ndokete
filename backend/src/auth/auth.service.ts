@@ -12,6 +12,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { PrismaService } from '../common/prisma/prisma.service';
 import { RegisterDto } from './dto/register.dto';
 import { LoginDto } from './dto/login.dto';
+import { ForgotPasswordDto, ResetPasswordDto } from './dto/reset-password.dto';
 import { Role } from '@prisma/client';
 import { NotificationsService } from '../notifications/notifications.service';
 
@@ -175,6 +176,77 @@ export class AuthService {
         canManageFinances,
       },
       ...tokens,
+    };
+  }
+
+  async forgotPassword(dto: ForgotPasswordDto) {
+    const cleanEmail = dto.email.trim().toLowerCase();
+    const user = await this.prisma.user.findFirst({
+      where: { email: { equals: cleanEmail, mode: 'insensitive' } },
+    });
+
+    if (!user) {
+      return {
+        message: 'Si cet email correspond à un compte, un code de réinitialisation à 6 chiffres a été généré.',
+      };
+    }
+
+    const otp = Math.floor(100000 + Math.random() * 900000).toString();
+    const expires = new Date(Date.now() + 15 * 60 * 1000);
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        resetOtp: otp,
+        resetOtpExpires: expires,
+      },
+    });
+
+    try {
+      await this.notificationsService.sendGeneralNotification(
+        user.id,
+        'Réinitialisation du mot de passe 🔐',
+        `Votre code de réinitialisation NDOKETE est : ${otp} (Valide 15 minutes).`,
+      );
+    } catch (_) {}
+
+    return {
+      message: 'Code de réinitialisation à 6 chiffres généré avec succès',
+      otp: otp,
+    };
+  }
+
+  async resetPassword(dto: ResetPasswordDto) {
+    const cleanEmail = dto.email.trim().toLowerCase();
+    const user = await this.prisma.user.findFirst({
+      where: { email: { equals: cleanEmail, mode: 'insensitive' } },
+    });
+
+    if (!user || !user.resetOtp || !user.resetOtpExpires) {
+      throw new BadRequestException('Demande de réinitialisation introuvable ou expirée.');
+    }
+
+    if (new Date() > user.resetOtpExpires) {
+      throw new BadRequestException('Le code de réinitialisation a expiré. Veuillez refaire une demande.');
+    }
+
+    if (user.resetOtp.trim() !== dto.otp.trim()) {
+      throw new BadRequestException('Code de réinitialisation invalide.');
+    }
+
+    const passwordHash = await bcrypt.hash(dto.newPassword, 12);
+
+    await this.prisma.user.update({
+      where: { id: user.id },
+      data: {
+        passwordHash,
+        resetOtp: null,
+        resetOtpExpires: null,
+      },
+    });
+
+    return {
+      message: 'Mot de passe réinitialisé avec succès. Vous pouvez maintenant vous connecter.',
     };
   }
 

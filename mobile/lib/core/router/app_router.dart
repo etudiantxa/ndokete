@@ -5,6 +5,7 @@ import 'dart:async';
 import '../../features/auth/presentation/bloc/auth_bloc.dart';
 import '../../features/auth/presentation/pages/login_page.dart';
 import '../../features/auth/presentation/pages/register_page.dart';
+import '../../features/auth/presentation/pages/forgot_password_page.dart';
 import '../../features/onboarding/presentation/pages/onboarding_page.dart';
 import '../../features/dashboard/presentation/pages/dashboard_page.dart';
 import '../../features/orders/presentation/pages/orders_page.dart';
@@ -40,7 +41,8 @@ class AppRouter {
           final authState = authBloc.state;
           final isOnboarding = state.matchedLocation.startsWith('/onboarding');
           final isAuth = state.matchedLocation.startsWith('/login') ||
-              state.matchedLocation.startsWith('/register');
+              state.matchedLocation.startsWith('/register') ||
+              state.matchedLocation.startsWith('/forgot-password');
           final user = authState is AuthAuthenticated ? authState.user : null;
 
           // 1. Ne jamais rediriger vers /login pendant la vérification initiale (AuthInitial / AuthLoading)
@@ -68,6 +70,7 @@ class AppRouter {
               path: '/onboarding', builder: (_, __) => const OnboardingPage()),
           GoRoute(path: '/login', builder: (_, __) => const LoginPage()),
           GoRoute(path: '/register', builder: (_, __) => const RegisterPage()),
+          GoRoute(path: '/forgot-password', builder: (_, __) => const ForgotPasswordPage()),
 
           // ── Dashboard ────────────────────────────────────────────────────────
           GoRoute(
