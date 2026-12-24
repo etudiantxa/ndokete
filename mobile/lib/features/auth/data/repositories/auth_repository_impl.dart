@@ -117,6 +117,9 @@ class AuthRepositoryImpl implements AuthRepository {
     if (e.response?.statusCode == 401) {
       return 'Identifiants incorrects (Email ou mot de passe invalide)';
     }
+    if (e.response?.statusCode == 429) {
+      return 'Trop de tentatives de connexion. Par mesure de sécurité, veuillez repatienter 1 minute.';
+    }
     if (e.response?.statusCode == 409) {
       return 'Email ou téléphone déjà utilisé';
     }
