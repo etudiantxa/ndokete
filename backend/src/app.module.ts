@@ -54,6 +54,8 @@ import { AppController } from './app.controller';
         MAIL_USER: Joi.string().optional().default(''),
         MAIL_PASS: Joi.string().optional().default(''),
         RESEND_API_KEY: Joi.string().optional().default(''),
+        MAIL_FROM: Joi.string().optional().default('NDOKETE <onboarding@resend.dev>'),
+        RESEND_API_KEY: Joi.string().optional().default(''),
         MAIL_FROM: Joi.string().optional().default(''),
       }),
     }),
