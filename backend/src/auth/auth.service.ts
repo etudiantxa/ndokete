@@ -227,10 +227,10 @@ export class AuthService {
 
   private async sendOtpEmail(email: string, otp: string) {
     try {
-      const smtpHost = this.config.get<string>('MAIL_HOST') || this.config.get<string>('SMTP_HOST') || 'smtp.gmail.com';
-      const smtpPort = Number(this.config.get<any>('MAIL_PORT') || this.config.get<any>('SMTP_PORT') || 587);
-      const smtpUser = this.config.get<string>('MAIL_USER') || this.config.get<string>('SMTP_USER');
-      const smtpPass = this.config.get<string>('MAIL_PASS') || this.config.get<string>('SMTP_PASS');
+      const smtpHost = (this.config.get<string>('MAIL_HOST') || this.config.get<string>('SMTP_HOST') || 'smtp.gmail.com').replace(/^["']|["']$/g, '');
+      const smtpPort = Number((this.config.get<any>('MAIL_PORT') || this.config.get<any>('SMTP_PORT') || '587').toString().replace(/^["']|["']$/g, ''));
+      const smtpUser = (this.config.get<string>('MAIL_USER') || this.config.get<string>('SMTP_USER') || '').replace(/^["']|["']$/g, '');
+      const smtpPass = (this.config.get<string>('MAIL_PASS') || this.config.get<string>('SMTP_PASS') || '').replace(/^["']|["']$/g, '');
 
       if (!smtpUser || !smtpPass) {
         this.logger.warn(`[E-MAIL OTP] Mail/SMTP non configuré dans .env. Code OTP pour ${email} : ${otp}`);
