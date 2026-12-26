@@ -13,7 +13,7 @@ export class MailService {
     const from = this.config.get<string>('MAIL_FROM') || process.env.MAIL_FROM || 'NDOKETE <onboarding@resend.dev>';
 
     if (!apiKey || apiKey === 'your_resend_api_key' || apiKey.trim() === '') {
-      this.logger.warn(`[RESEND API] Clé RESEND_API_KEY non configurée. Code OTP pour ${to} : ${code}`);
+      this.logger.warn(`[RESEND API] RESEND_API_KEY non configurée. Code OTP pour ${to} : ${code}`);
       return;
     }
 
