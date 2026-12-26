@@ -227,13 +227,13 @@ export class AuthService {
 
   private async sendOtpEmail(email: string, otp: string) {
     try {
-      const smtpHost = this.config.get<string>('SMTP_HOST') || 'smtp.gmail.com';
-      const smtpPort = this.config.get<number>('SMTP_PORT') || 587;
-      const smtpUser = this.config.get<string>('SMTP_USER');
-      const smtpPass = this.config.get<string>('SMTP_PASS');
+      const smtpHost = this.config.get<string>('MAIL_HOST') || this.config.get<string>('SMTP_HOST') || 'smtp.gmail.com';
+      const smtpPort = Number(this.config.get<any>('MAIL_PORT') || this.config.get<any>('SMTP_PORT') || 587);
+      const smtpUser = this.config.get<string>('MAIL_USER') || this.config.get<string>('SMTP_USER');
+      const smtpPass = this.config.get<string>('MAIL_PASS') || this.config.get<string>('SMTP_PASS');
 
       if (!smtpUser || !smtpPass) {
-        this.logger.warn(`[E-MAIL OTP] SMTP non configuré dans .env (SMTP_USER / SMTP_PASS). Code OTP pour ${email} : ${otp}`);
+        this.logger.warn(`[E-MAIL OTP] Mail/SMTP non configuré dans .env. Code OTP pour ${email} : ${otp}`);
         return;
       }
 
