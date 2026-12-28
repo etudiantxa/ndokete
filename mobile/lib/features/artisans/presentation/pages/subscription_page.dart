@@ -172,58 +172,31 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   }
 
   Future<void> _upgradePlan(String plan, int amount) async {
-    String selectedMethod = 'SASPAY';
-
-    final methodChosen = await showDialog<String>(
+    final proceed = await showDialog<bool>(
       context: context,
-      builder: (methodCtx) => StatefulBuilder(
-        builder: (ctx, setMethodState) => AlertDialog(
-          backgroundColor: AppColors.surfaceDark,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Text('Paiement de l’Abonnement', style: TextStyle(color: AppColors.textPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              const Text('Procéder au paiement sécurisé via SasPay (Wave, Orange Money, Cartes) :', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
-              const SizedBox(height: 16),
-              GestureDetector(
-                onTap: () => setMethodState(() => selectedMethod = 'SASPAY'),
-                child: Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.symmetric(vertical: 14),
-                  decoration: BoxDecoration(
-                    color: AppColors.primary.withValues(alpha: 0.2),
-                    borderRadius: BorderRadius.circular(10),
-                    border: Border.all(color: AppColors.primary, width: 2),
-                  ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(Icons.payment, color: AppColors.primary, size: 20),
-                      SizedBox(width: 8),
-                      Text('Payer avec SasPay', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 15)),
-                    ],
-                  ),
-                ),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(methodCtx),
-              child: const Text('Annuler', style: TextStyle(color: AppColors.textSecondary)),
-            ),
-            ElevatedButton(
-              style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.black),
-              onPressed: () => Navigator.pop(methodCtx, selectedMethod),
-              child: const Text('Continuer vers SasPay', style: TextStyle(fontWeight: FontWeight.bold)),
-            ),
-          ],
+      builder: (methodCtx) => AlertDialog(
+        backgroundColor: AppColors.surfaceDark,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text('Paiement de l’Abonnement', style: TextStyle(color: AppColors.textPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
+        content: Text(
+          'Vous allez être redirigé vers la page de paiement sécurisée SasPay pour régler l’abonnement $plan (${NumberFormat('#,###', 'fr_FR').format(amount)} FCFA / mois) via Wave, Orange Money ou Carte bancaire.',
+          style: const TextStyle(color: AppColors.textSecondary, fontSize: 14, height: 1.4),
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(methodCtx, false),
+            child: const Text('Annuler', style: TextStyle(color: AppColors.textSecondary)),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.black),
+            onPressed: () => Navigator.pop(methodCtx, true),
+            child: const Text('Continuer vers SasPay', style: TextStyle(fontWeight: FontWeight.bold)),
+          ),
+        ],
       ),
     );
 
-    if (methodChosen == null) return;
+    if (proceed != true) return;
 
     try {
       final client = getIt<ApiClient>();
