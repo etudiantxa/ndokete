@@ -10,6 +10,8 @@ export class InitiatePaymentDto {
   orderId?: string;
   @IsOptional() @IsString()
   marketplaceOrderId?: string;
+  @IsOptional() @IsString()
+  subscriptionPlan?: string;
   @IsNotEmpty()
   amount: any;
   @IsOptional() @IsString()
@@ -37,8 +39,8 @@ export class PaymentsService {
     const method = methodUpper === 'ORANGE_MONEY' ? 'ORANGE_MONEY' : (methodUpper === 'SASPAY' ? 'SASPAY' : 'WAVE');
     const phone = dto.phone || '+221770000000';
 
-    if (!dto.orderId && !dto.marketplaceOrderId) {
-      throw new BadRequestException('ID de commande requis');
+    if (!dto.orderId && !dto.marketplaceOrderId && !dto.subscriptionPlan) {
+      throw new BadRequestException('ID de commande ou plan d\'abonnement requis');
     }
 
     const commission = Math.round((amount * this.commissionPct) / 100);
@@ -46,6 +48,7 @@ export class PaymentsService {
     const cleanDto: InitiatePaymentDto = {
       orderId: dto.orderId ? String(dto.orderId) : undefined,
       marketplaceOrderId: dto.marketplaceOrderId ? String(dto.marketplaceOrderId) : undefined,
+      subscriptionPlan: dto.subscriptionPlan ? String(dto.subscriptionPlan) : undefined,
       amount,
       method: method as PaymentMethod,
       phone,
