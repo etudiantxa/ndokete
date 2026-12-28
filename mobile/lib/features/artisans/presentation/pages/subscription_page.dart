@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:pdf/pdf.dart';
 import 'package:printing/printing.dart';
+import 'package:url_launcher/url_launcher.dart';
 import '../../../../core/theme/app_theme.dart';
 import '../../../../core/di/injection.dart';
 import '../../../../core/network/api_client.dart';
@@ -171,7 +172,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
   }
 
   Future<void> _upgradePlan(String plan, int amount) async {
-    String selectedMethod = 'WAVE';
+    String selectedMethod = 'SASPAY';
 
     final methodChosen = await showDialog<String>(
       context: context,
@@ -179,64 +180,31 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
         builder: (ctx, setMethodState) => AlertDialog(
           backgroundColor: AppColors.surfaceDark,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          title: const Text('Choisir le moyen de paiement', style: TextStyle(color: AppColors.textPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
+          title: const Text('Paiement de l’Abonnement', style: TextStyle(color: AppColors.textPrimary, fontSize: 18, fontWeight: FontWeight.bold)),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Selectionnez votre operateur Mobile Money :', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
+              const Text('Procéder au paiement sécurisé via SasPay (Wave, Orange Money, Cartes) :', style: TextStyle(color: AppColors.textSecondary, fontSize: 13)),
               const SizedBox(height: 16),
-              Row(
-                children: [
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => setMethodState(() => selectedMethod = 'WAVE'),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        decoration: BoxDecoration(
-                          color: selectedMethod == 'WAVE' ? AppColors.secondary.withValues(alpha: 0.2) : AppColors.cardDark,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: selectedMethod == 'WAVE' ? AppColors.secondary : AppColors.dividerDark),
-                        ),
-                        child: const Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            Icon(Icons.waves, color: AppColors.secondary, size: 18),
-                            SizedBox(width: 8),
-                            Text('Wave', style: TextStyle(color: AppColors.secondary, fontWeight: FontWeight.bold)),
-                          ],
-                        ),
-                      ),
-                    ),
+              GestureDetector(
+                onTap: () => setMethodState(() => selectedMethod = 'SASPAY'),
+                child: Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                  decoration: BoxDecoration(
+                    color: AppColors.primary.withValues(alpha: 0.2),
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: AppColors.primary, width: 2),
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => setMethodState(() => selectedMethod = 'ORANGE_MONEY'),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 12),
-                        decoration: BoxDecoration(
-                          color: selectedMethod == 'ORANGE_MONEY' ? Colors.orange.withValues(alpha: 0.2) : AppColors.cardDark,
-                          borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: selectedMethod == 'ORANGE_MONEY' ? Colors.orange : AppColors.dividerDark),
-                        ),
-                        child: Row(
-                          mainAxisAlignment: MainAxisAlignment.center,
-                          children: [
-                            const Icon(Icons.phone_android, color: Colors.orange, size: 16),
-                            const SizedBox(width: 4),
-                            Flexible(
-                              child: Text(
-                                'Orange Money',
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 11),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(Icons.payment, color: AppColors.primary, size: 20),
+                      SizedBox(width: 8),
+                      Text('Payer avec SasPay', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 15)),
+                    ],
                   ),
-                ],
+                ),
               ),
             ],
           ),
@@ -248,7 +216,7 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: AppColors.primary, foregroundColor: Colors.black),
               onPressed: () => Navigator.pop(methodCtx, selectedMethod),
-              child: const Text('Continuer', style: TextStyle(fontWeight: FontWeight.bold)),
+              child: const Text('Continuer vers SasPay', style: TextStyle(fontWeight: FontWeight.bold)),
             ),
           ],
         ),
@@ -257,36 +225,29 @@ class _SubscriptionPageState extends State<SubscriptionPage> {
 
     if (methodChosen == null) return;
 
-    final confirmed = await _showPaymentSimulationDialog(
-      context: context,
-      planLabel: 'Abonnement $plan Pro',
-      amount: amount,
-      method: methodChosen,
-      phone: '+221771234567',
-    );
-
-    if (confirmed != true) return;
-
     try {
       final client = getIt<ApiClient>();
-      await client.post('/subscriptions/upgrade', data: {
-        'plan': plan,
-        'method': methodChosen,
+      final response = await client.post('/payments/initiate', data: {
+        'amount': amount,
+        'method': 'SASPAY',
+        'subscriptionPlan': plan,
         'phone': '+221771234567',
       });
-      await _loadSubscription();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('✓ Paiement $methodChosen valide & Abonnement active !'),
-            backgroundColor: AppColors.success,
-          ),
-        );
+      final resMap = response.data as Map;
+      final payload = resMap['data'] as Map?;
+      final checkoutUrl = payload?['checkoutUrl'] as String?;
+
+      if (checkoutUrl != null && checkoutUrl.isNotEmpty) {
+        final uri = Uri.parse(checkoutUrl);
+        if (await canLaunchUrl(uri)) {
+          await launchUrl(uri, mode: LaunchMode.externalApplication);
+          return;
+        }
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Erreur : $e'), backgroundColor: AppColors.error),
+          SnackBar(content: Text('Erreur SasPay : $e'), backgroundColor: AppColors.error),
         );
       }
     }

@@ -1033,43 +1033,36 @@ class _MarketplacePageState extends State<MarketplacePage> {
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                   onPressed: () async {
-                    final confirmed = await _showPaymentSimulationDialog(
-                      context: context,
-                      planLabel: order['orderNumber'] ?? 'Commande',
-                      amount: (order['totalAmount'] as num).toInt(),
-                      method: 'WAVE',
-                      phone: '+221771234567',
-                    );
-                    if (confirmed != true) return;
-
                     try {
                       final client = getIt<ApiClient>();
-                      await client.post('/payments/initiate', data: {
+                      final response = await client.post('/payments/initiate', data: {
                         'marketplaceOrderId': order['id'],
                         'amount': order['totalAmount'],
-                        'method': 'WAVE',
+                        'method': 'SASPAY',
                         'phone': '+221771234567',
                       });
-                      if (ctx.mounted) {
-                        Navigator.pop(ctx);
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(
-                            content: Text('✓ Paiement effectué avec succès !'),
-                            backgroundColor: AppColors.success,
-                          ),
-                        );
-                        _loadMarketplaceOrders();
+                      final resMap = response.data as Map;
+                      final payload = resMap['data'] as Map?;
+                      final checkoutUrl = payload?['checkoutUrl'] as String?;
+
+                      if (checkoutUrl != null && checkoutUrl.isNotEmpty) {
+                        final uri = Uri.parse(checkoutUrl);
+                        if (await canLaunchUrl(uri)) {
+                          await launchUrl(uri, mode: LaunchMode.externalApplication);
+                          if (ctx.mounted) Navigator.pop(ctx);
+                          return;
+                        }
                       }
                     } catch (e) {
                       if (ctx.mounted) {
                         ScaffoldMessenger.of(context).showSnackBar(
-                          SnackBar(content: Text('Erreur de paiement : $e'), backgroundColor: AppColors.error),
+                          SnackBar(content: Text('Erreur de paiement SasPay : $e'), backgroundColor: AppColors.error),
                         );
                       }
                     }
                   },
                   icon: const Icon(Icons.payment, size: 18),
-                  label: const Text('Payer maintenant (Wave / OM)', style: TextStyle(fontWeight: FontWeight.bold)),
+                  label: const Text('Payer avec SasPay', style: TextStyle(fontWeight: FontWeight.bold)),
                 ),
               ),
               const SizedBox(height: 12),
