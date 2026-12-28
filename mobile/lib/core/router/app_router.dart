@@ -188,6 +188,84 @@ class AppRouter {
 
           // ── Abonnement & Facturation Pro ─────────────────────────────────────
           GoRoute(path: '/subscription', builder: (_, __) => const SubscriptionPage()),
+
+          // ── Redirections de Paiement ─────────────────────────────────────────
+          GoRoute(
+            path: '/payment/success',
+            builder: (ctx, __) => Scaffold(
+              backgroundColor: const Color(0xFF0F1117),
+              body: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.check_circle_outline, color: Color(0xFF22C55E), size: 72),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Paiement réussi avec succès !',
+                        style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Votre abonnement ou commande a été validé. Merci d\'utiliser NDOKETE.',
+                        style: TextStyle(color: Color(0xFFA0AEC0), fontSize: 14),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 32),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFF5A623),
+                          foregroundColor: Colors.black,
+                        ),
+                        onPressed: () => ctx.go('/dashboard'),
+                        child: const Text('Retour au tableau de bord', style: TextStyle(fontWeight: FontWeight.bold)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          GoRoute(
+            path: '/payment/cancel',
+            builder: (ctx, __) => Scaffold(
+              backgroundColor: const Color(0xFF0F1117),
+              body: Center(
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.cancel_outlined, color: Color(0xFFEF4444), size: 72),
+                      const SizedBox(height: 16),
+                      const Text(
+                        'Paiement annulé',
+                        style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 8),
+                      const Text(
+                        'Vous avez annulé la transaction de paiement.',
+                        style: TextStyle(color: Color(0xFFA0AEC0), fontSize: 14),
+                        textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 32),
+                      ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFF5A623),
+                          foregroundColor: Colors.black,
+                        ),
+                        onPressed: () => ctx.go('/subscription'),
+                        child: const Text('Retour', style: TextStyle(fontWeight: FontWeight.bold)),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
         ],
         errorBuilder: (context, state) => Scaffold(
           backgroundColor: const Color(0xFF0F1117),
