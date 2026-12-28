@@ -3,7 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { PrismaService } from '../common/prisma/prisma.service';
 import axios from 'axios';
 import { IsEnum, IsInt, IsNotEmpty, IsOptional, IsString, Min } from 'class-validator';
-import { PaymentMethod } from '@prisma/client';
+import { PaymentMethod, SubscriptionPlan } from '@prisma/client';
 
 export class InitiatePaymentDto {
   @IsOptional() @IsString()
@@ -32,9 +32,22 @@ export class PaymentsService {
     this.commissionPct = config.get<number>('NDOKETE_COMMISSION_PCT', 10);
   }
 
-  async initiatePayment(dto: InitiatePaymentDto) {
-    const rawAmount = typeof dto.amount === 'string' ? parseFloat(dto.amount) : (dto.amount as number);
-    const amount = Math.round(rawAmount || 1);
+  async initiatePayment(userId: string, dto: InitiatePaymentDto) {
+    let amount = 1;
+    let artisanId: string | null = null;
+
+    if (dto.subscriptionPlan) {
+      const plan = dto.subscriptionPlan.toUpperCase();
+      amount = plan === 'PREMIUM_PLUS' ? 10000 : 5000;
+      const artisan = await this.prisma.artisan.findUnique({ where: { userId } });
+      if (artisan) {
+        artisanId = artisan.id;
+      }
+    } else {
+      const rawAmount = typeof dto.amount === 'string' ? parseFloat(dto.amount) : (dto.amount as number);
+      amount = Math.round(rawAmount || 1);
+    }
+
     const methodUpper = (dto.method || 'WAVE').toUpperCase();
     const method = methodUpper === 'ORANGE_MONEY' ? 'ORANGE_MONEY' : (methodUpper === 'SASPAY' ? 'SASPAY' : 'WAVE');
     const phone = dto.phone || '+221770000000';
@@ -45,10 +58,11 @@ export class PaymentsService {
 
     const commission = Math.round((amount * this.commissionPct) / 100);
 
-    const cleanDto: InitiatePaymentDto = {
+    const cleanDto: InitiatePaymentDto & { artisanId?: string } = {
       orderId: dto.orderId ? String(dto.orderId) : undefined,
       marketplaceOrderId: dto.marketplaceOrderId ? String(dto.marketplaceOrderId) : undefined,
       subscriptionPlan: dto.subscriptionPlan ? String(dto.subscriptionPlan) : undefined,
+      artisanId: artisanId || undefined,
       amount,
       method: method as PaymentMethod,
       phone,
@@ -172,6 +186,50 @@ export class PaymentsService {
         paidAt: new Date(),
       },
     });
+
+    if (payment.subscriptionPlan && payment.artisanId) {
+      const plan = payment.subscriptionPlan.toUpperCase() as SubscriptionPlan;
+      const price = payment.amount;
+      const startDate = new Date();
+      const endDate = new Date();
+      endDate.setDate(endDate.getDate() + 30);
+      const paymentRef = payment.reference || `SUB-SASPAY-${Date.now()}`;
+
+      await this.prisma.subscription.upsert({
+        where: { artisanId: payment.artisanId },
+        update: {
+          plan,
+          status: 'ACTIVE',
+          price,
+          startDate,
+          endDate,
+          paymentRef,
+        },
+        create: {
+          artisanId: payment.artisanId,
+          plan,
+          status: 'ACTIVE',
+          price,
+          startDate,
+          endDate,
+          paymentRef,
+        },
+      });
+
+      const artisan = await this.prisma.artisan.findUnique({ where: { id: payment.artisanId } });
+      if (artisan) {
+        const planLabel = plan === 'PREMIUM' ? 'Premium (5 000 FCFA)' : 'Premium+ (10 000 FCFA)';
+        await this.prisma.notification.create({
+          data: {
+            userId: artisan.userId,
+            type: 'PAIEMENT',
+            channel: 'IN_APP',
+            title: '🎉 Abonnement Activé !',
+            body: `Félicitations ! Votre abonnement ${planLabel} a été activé avec succès via SasPay.`,
+          },
+        });
+      }
+    }
 
     if (payment.orderId) {
       const updatedOrder = await this.prisma.order.update({
@@ -432,6 +490,8 @@ export class PaymentsService {
         data: {
           orderId: dto.orderId || null,
           marketplaceOrderId: dto.marketplaceOrderId || null,
+          subscriptionPlan: (dto as any).subscriptionPlan || null,
+          artisanId: (dto as any).artisanId || null,
           amount: dto.amount,
           method: 'WAVE',
           status: 'EN_ATTENTE',

@@ -3,6 +3,7 @@ import { ApiTags, ApiOperation, ApiBearerAuth } from '@nestjs/swagger';
 import { PaymentsService, InitiatePaymentDto } from './payments.service';
 import { JwtAuthGuard } from '../common/guards/jwt-auth.guard';
 import { Public } from '../common/decorators/public.decorator';
+import { CurrentUser } from '../common/decorators/current-user.decorator';
 
 @ApiTags('payments')
 @ApiBearerAuth('access-token')
@@ -12,9 +13,9 @@ export class PaymentsController {
 
   @UseGuards(JwtAuthGuard)
   @Post('initiate')
-  @ApiOperation({ summary: 'Initier un paiement Wave ou Orange Money' })
-  initiate(@Body() dto: InitiatePaymentDto) {
-    return this.paymentsService.initiatePayment(dto);
+  @ApiOperation({ summary: 'Initier un paiement' })
+  initiate(@CurrentUser('id') userId: string, @Body() dto: InitiatePaymentDto) {
+    return this.paymentsService.initiatePayment(userId, dto);
   }
 
   @Public()

@@ -219,6 +219,8 @@ model Payment {
   id                 String            @id @default(uuid())
   orderId            String?
   marketplaceOrderId String?
+  subscriptionPlan   String?
+  artisanId          String?
   amount             Int
   method             PaymentMethod
   status             PaymentStatus     @default(EN_ATTENTE)
