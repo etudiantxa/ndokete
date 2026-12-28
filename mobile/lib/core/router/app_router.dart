@@ -192,41 +192,39 @@ class AppRouter {
           // ── Redirections de Paiement ─────────────────────────────────────────
           GoRoute(
             path: '/payment/success',
-            builder: (ctx, __) => Scaffold(
-              backgroundColor: const Color(0xFF0F1117),
-              body: Center(
-                child: Padding(
-                  padding: const EdgeInsets.all(24),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.check_circle_outline, color: Color(0xFF22C55E), size: 72),
-                      const SizedBox(height: 16),
-                      const Text(
-                        'Paiement réussi avec succès !',
-                        style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 8),
-                      const Text(
-                        'Votre abonnement ou commande a été validé. Merci d\'utiliser NDOKETE.',
-                        style: TextStyle(color: Color(0xFFA0AEC0), fontSize: 14),
-                        textAlign: TextAlign.center,
-                      ),
-                      const SizedBox(height: 32),
-                      ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: const Color(0xFFF5A623),
-                          foregroundColor: Colors.black,
+            builder: (ctx, state) {
+              Future.delayed(const Duration(seconds: 2), () {
+                if (ctx.mounted) {
+                  ctx.go('/dashboard');
+                }
+              });
+              return Scaffold(
+                backgroundColor: const Color(0xFF0F1117),
+                body: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(24),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.check_circle_outline, color: Color(0xFF22C55E), size: 72),
+                        const SizedBox(height: 16),
+                        const Text(
+                          'Paiement réussi avec succès !',
+                          style: TextStyle(color: Colors.white, fontSize: 22, fontWeight: FontWeight.bold),
+                          textAlign: TextAlign.center,
                         ),
-                        onPressed: () => ctx.go('/dashboard'),
-                        child: const Text('Retour au tableau de bord', style: TextStyle(fontWeight: FontWeight.bold)),
-                      ),
-                    ],
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Redirection automatique vers votre tableau de bord...',
+                          style: TextStyle(color: Color(0xFFA0AEC0), fontSize: 14),
+                          textAlign: TextAlign.center,
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
           GoRoute(
             path: '/payment/cancel',
