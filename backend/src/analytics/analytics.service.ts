@@ -182,46 +182,51 @@ export class AnalyticsService {
   }
 
   async getAdminClients() {
-    const clients = await this.prisma.client.findMany({
-      include: {
-        user: { select: { email: true, phone: true, isVerified: true, isActive: true, createdAt: true } },
-        _count: { select: { marketplaceOrders: true, reviews: true } },
-      },
-      orderBy: { createdAt: 'desc' },
-    });
+    const [clients, customers] = await Promise.all([
+      this.prisma.client.findMany({
+        include: {
+          user: { select: { email: true, phone: true, isVerified: true, isActive: true, createdAt: true } },
+          _count: { select: { marketplaceOrders: true, reviews: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+      this.prisma.customer.findMany({
+        include: {
+          artisan: { select: { businessName: true } },
+          _count: { select: { orders: true } },
+        },
+        orderBy: { createdAt: 'desc' },
+      }),
+    ]);
 
-    const enrichedClients = [];
-    for (const c of clients) {
-      let atelierOrdersCount = 0;
-      if (c.user?.email || c.user?.phone) {
-        const matchingCustomers = await this.prisma.customer.findMany({
-          where: {
-            OR: [
-              ...(c.user?.email ? [{ email: { equals: c.user.email, mode: 'insensitive' as const } }] : []),
-              ...(c.user?.phone ? [{ phone: c.user.phone }] : []),
-            ],
-          },
-          include: { _count: { select: { orders: true } } },
-        });
-        atelierOrdersCount = matchingCustomers.reduce((sum, cust) => sum + cust._count.orders, 0);
-      }
+    const formattedClients = clients.map((c) => ({
+      id: c.id,
+      userId: c.userId,
+      name: c.name || 'Client Marketplace',
+      email: c.user?.email || 'N/A',
+      phone: c.user?.phone || 'N/A',
+      address: c.address || 'N/A',
+      source: 'Marketplace',
+      isActive: c.user?.isActive ?? true,
+      ordersCount: c._count.marketplaceOrders,
+      reviewsCount: c._count.reviews,
+      createdAt: c.createdAt,
+    }));
 
-      const totalOrdersCount = c._count.marketplaceOrders + atelierOrdersCount;
+    const formattedCustomers = customers.map((cust) => ({
+      id: cust.id,
+      userId: null,
+      name: cust.name,
+      email: cust.email || 'N/A',
+      phone: cust.phone,
+      address: cust.address || 'N/A',
+      source: `Atelier (${cust.artisan.businessName})`,
+      isActive: true,
+      ordersCount: cust._count.orders,
+      reviewsCount: 0,
+      createdAt: cust.createdAt,
+    }));
 
-      enrichedClients.push({
-        id: c.id,
-        userId: c.userId,
-        name: c.name || 'Client',
-        email: c.user?.email,
-        phone: c.user?.phone,
-        address: c.address,
-        isActive: c.user?.isActive ?? true,
-        ordersCount: totalOrdersCount,
-        reviewsCount: c._count.reviews,
-        createdAt: c.createdAt,
-      });
-    }
-
-    return enrichedClients;
+    return [...formattedClients, ...formattedCustomers];
   }
 }
