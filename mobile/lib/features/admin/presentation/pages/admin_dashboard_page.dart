@@ -27,6 +27,45 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   int _selectedTab = 0;
   final _searchCtrl = TextEditingController();
   String _searchQuery = '';
+  int _artisanPage = 0;
+  int _clientPage = 0;
+  final int _rowsPerPage = 10;
+
+  Widget _buildPaginationControls(int currentPage, int totalItems, Function(int) onPageChanged) {
+    final totalPages = (totalItems / _rowsPerPage).ceil();
+    if (totalPages <= 1) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.cardDark,
+              foregroundColor: AppColors.textPrimary,
+            ),
+            onPressed: currentPage > 0 ? () => onPageChanged(currentPage - 1) : null,
+            child: const Text('Précédent'),
+          ),
+          const SizedBox(width: 16),
+          Text(
+            'Page ${currentPage + 1} sur $totalPages',
+            style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+          ),
+          const SizedBox(width: 16),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.cardDark,
+              foregroundColor: AppColors.textPrimary,
+            ),
+            onPressed: currentPage < totalPages - 1 ? () => onPageChanged(currentPage + 1) : null,
+            child: const Text('Suivant'),
+          ),
+        ],
+      ),
+    );
+  }
 
   @override
   void dispose() {
@@ -647,8 +686,10 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                     const SizedBox(height: 10),
                     TextFormField(
                       controller: _searchCtrl,
-                      onChanged: (v) =>
-                          setState(() => _searchQuery = v.trim().toLowerCase()),
+                      onChanged: (v) => setState(() {
+                        _searchQuery = v.trim().toLowerCase();
+                        _artisanPage = 0;
+                      }),
                       style: const TextStyle(color: AppColors.textPrimary),
                       decoration: InputDecoration(
                         hintText: 'Rechercher par nom, email ou quartier...',
@@ -680,7 +721,10 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    ..._filteredArtisans.map((artisan) {
+                    ..._filteredArtisans
+                        .skip(_artisanPage * _rowsPerPage)
+                        .take(_rowsPerPage)
+                        .map((artisan) {
                       final plan = artisan['plan'] as String? ?? 'FREE';
                       final isPremium = plan != 'FREE';
                       return GestureDetector(
@@ -772,6 +816,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                         ),
                       );
                     }),
+                    _buildPaginationControls(_artisanPage, _filteredArtisans.length, (p) => setState(() => _artisanPage = p)),
                   ] else if (_selectedTab == 0 && _adminTab == 'clients') ...[
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -789,8 +834,10 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                     const SizedBox(height: 10),
                     TextFormField(
                       controller: _searchCtrl,
-                      onChanged: (v) =>
-                          setState(() => _searchQuery = v.trim().toLowerCase()),
+                      onChanged: (v) => setState(() {
+                        _searchQuery = v.trim().toLowerCase();
+                        _clientPage = 0;
+                      }),
                       style: const TextStyle(color: AppColors.textPrimary),
                       decoration: InputDecoration(
                         hintText: 'Rechercher par nom, email ou téléphone...',
@@ -807,7 +854,10 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                       ),
                     ),
                     const SizedBox(height: 12),
-                    ..._filteredClients.map((c) => Container(
+                    ..._filteredClients
+                        .skip(_clientPage * _rowsPerPage)
+                        .take(_rowsPerPage)
+                        .map((c) => Container(
                           margin: const EdgeInsets.only(bottom: 12),
                           padding: const EdgeInsets.all(14),
                           decoration: BoxDecoration(
@@ -826,7 +876,27 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(c['name'] ?? 'Client', style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 14)),
+                                    Row(
+                                      children: [
+                                        Text(c['name'] ?? 'Client', style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 14)),
+                                        const SizedBox(width: 8),
+                                        Container(
+                                          padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                                          decoration: BoxDecoration(
+                                            color: (c['source'] ?? '').toString().contains('Atelier') ? Colors.orange.withValues(alpha: 0.2) : AppColors.primary.withValues(alpha: 0.2),
+                                            borderRadius: BorderRadius.circular(6),
+                                          ),
+                                          child: Text(
+                                            c['source'] ?? 'Marketplace',
+                                            style: TextStyle(
+                                              color: (c['source'] ?? '').toString().contains('Atelier') ? Colors.orange : AppColors.primary,
+                                              fontSize: 9,
+                                              fontWeight: FontWeight.bold,
+                                            ),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
                                     const SizedBox(height: 2),
                                     Text('${c['email'] ?? ''} · ${c['phone'] ?? ''}', style: const TextStyle(color: AppColors.textSecondary, fontSize: 12)),
                                     if (c['address'] != null && c['address'].toString().isNotEmpty)
@@ -839,16 +909,18 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
                                 children: [
                                   Text('${c['ordersCount'] ?? 0} commande(s)', style: const TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold, fontSize: 12)),
                                   const SizedBox(height: 4),
-                                  IconButton(
-                                    icon: const Icon(Icons.delete_outline, color: AppColors.error, size: 20),
-                                    tooltip: 'Supprimer définitivement',
-                                    onPressed: () => _deleteClient(c['id'] as String),
-                                  ),
+                                  if (c['userId'] != null)
+                                    IconButton(
+                                      icon: const Icon(Icons.delete_outline, color: AppColors.error, size: 20),
+                                      tooltip: 'Supprimer définitivement',
+                                      onPressed: () => _deleteClient(c['id'] as String),
+                                    ),
                                 ],
                               ),
                             ],
                           ),
                         )),
+                    _buildPaginationControls(_clientPage, _filteredClients.length, (p) => setState(() => _clientPage = p)),
                   ] else ...[
                     Container(
                       padding: const EdgeInsets.all(16),
