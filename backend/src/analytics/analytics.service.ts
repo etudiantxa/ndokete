@@ -193,12 +193,12 @@ export class AnalyticsService {
     const enrichedClients = [];
     for (const c of clients) {
       let atelierOrdersCount = 0;
-      if (c.user?.email || c.phone) {
+      if (c.user?.email || c.user?.phone) {
         const matchingCustomers = await this.prisma.customer.findMany({
           where: {
             OR: [
               ...(c.user?.email ? [{ email: { equals: c.user.email, mode: 'insensitive' as const } }] : []),
-              ...(c.phone ? [{ phone: c.phone }] : []),
+              ...(c.user?.phone ? [{ phone: c.user.phone }] : []),
             ],
           },
           include: { _count: { select: { orders: true } } },
@@ -213,7 +213,7 @@ export class AnalyticsService {
         userId: c.userId,
         name: c.name || 'Client',
         email: c.user?.email,
-        phone: c.user?.phone || c.phone,
+        phone: c.user?.phone,
         address: c.address,
         isActive: c.user?.isActive ?? true,
         ordersCount: totalOrdersCount,
