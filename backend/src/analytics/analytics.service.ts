@@ -190,17 +190,38 @@ export class AnalyticsService {
       orderBy: { createdAt: 'desc' },
     });
 
-    return clients.map((c) => ({
-      id: c.id,
-      userId: c.userId,
-      name: c.name || 'Client',
-      email: c.user.email,
-      phone: c.user.phone,
-      address: c.address,
-      isActive: c.user.isActive ?? true,
-      ordersCount: c._count.marketplaceOrders,
-      reviewsCount: c._count.reviews,
-      createdAt: c.createdAt,
-    }));
+    const enrichedClients = [];
+    for (const c of clients) {
+      let atelierOrdersCount = 0;
+      if (c.user?.email || c.phone) {
+        const matchingCustomers = await this.prisma.customer.findMany({
+          where: {
+            OR: [
+              ...(c.user?.email ? [{ email: { equals: c.user.email, mode: 'insensitive' as const } }] : []),
+              ...(c.phone ? [{ phone: c.phone }] : []),
+            ],
+          },
+          include: { _count: { select: { orders: true } } },
+        });
+        atelierOrdersCount = matchingCustomers.reduce((sum, cust) => sum + cust._count.orders, 0);
+      }
+
+      const totalOrdersCount = c._count.marketplaceOrders + atelierOrdersCount;
+
+      enrichedClients.push({
+        id: c.id,
+        userId: c.userId,
+        name: c.name || 'Client',
+        email: c.user?.email,
+        phone: c.user?.phone || c.phone,
+        address: c.address,
+        isActive: c.user?.isActive ?? true,
+        ordersCount: totalOrdersCount,
+        reviewsCount: c._count.reviews,
+        createdAt: c.createdAt,
+      });
+    }
+
+    return enrichedClients;
   }
 }
