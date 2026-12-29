@@ -29,7 +29,7 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
   String _searchQuery = '';
   int _artisanPage = 0;
   int _clientPage = 0;
-  final int _rowsPerPage = 10;
+  final int _rowsPerPage = 5;
 
   Widget _buildPaginationControls(int currentPage, int totalItems, Function(int) onPageChanged) {
     final totalPages = (totalItems / _rowsPerPage).ceil();
