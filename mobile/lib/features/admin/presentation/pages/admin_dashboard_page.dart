@@ -35,46 +35,98 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     final totalPages = (totalItems / _rowsPerPage).ceil();
     if (totalPages <= 1) return const SizedBox.shrink();
 
+    final canGoPrev = currentPage > 0;
+    final canGoNext = currentPage < totalPages - 1;
+
     return Container(
-      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 16),
-      margin: const EdgeInsets.only(top: 8, bottom: 24),
+      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 16),
+      margin: const EdgeInsets.only(top: 12, bottom: 32),
       decoration: BoxDecoration(
-        color: AppColors.cardDark,
+        color: AppColors.surfaceDark,
         borderRadius: BorderRadius.circular(14),
         border: Border.all(color: AppColors.primary, width: 1.5),
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: currentPage > 0 ? AppColors.primary : AppColors.surfaceDark,
-              foregroundColor: currentPage > 0 ? Colors.black : AppColors.textSecondary,
-              disabledBackgroundColor: AppColors.surfaceDark,
-              disabledForegroundColor: AppColors.textSecondary,
+          // Bouton Précédent
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: canGoPrev ? () => onPageChanged(currentPage - 1) : null,
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: canGoPrev ? AppColors.primary : AppColors.cardDark,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(Icons.arrow_back_ios_new, size: 14, color: canGoPrev ? Colors.black : AppColors.textSecondary),
+                    const SizedBox(width: 6),
+                    Text(
+                      'Précédent',
+                      style: TextStyle(
+                        color: canGoPrev ? Colors.black : AppColors.textSecondary,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
-            onPressed: currentPage > 0 ? () => onPageChanged(currentPage - 1) : null,
-            icon: const Icon(Icons.chevron_left, size: 20),
-            label: const Text('Précédent', style: TextStyle(fontWeight: FontWeight.bold)),
           ),
-          Text(
-            'Page ${currentPage + 1} / $totalPages',
-            style: const TextStyle(
-              color: Colors.white,
-              fontWeight: FontWeight.bold,
-              fontSize: 14,
+
+          // Texte Page X sur Y
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            decoration: BoxDecoration(
+              color: AppColors.cardDark,
+              borderRadius: BorderRadius.circular(20),
+              border: Border.all(color: AppColors.dividerDark),
+            ),
+            child: Text(
+              'Page ${currentPage + 1} / $totalPages',
+              style: const TextStyle(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
+              ),
             ),
           ),
-          ElevatedButton.icon(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: currentPage < totalPages - 1 ? AppColors.primary : AppColors.surfaceDark,
-              foregroundColor: currentPage < totalPages - 1 ? Colors.black : AppColors.textSecondary,
-              disabledBackgroundColor: AppColors.surfaceDark,
-              disabledForegroundColor: AppColors.textSecondary,
+
+          // Bouton Suivant
+          Material(
+            color: Colors.transparent,
+            child: InkWell(
+              onTap: canGoNext ? () => onPageChanged(currentPage + 1) : null,
+              borderRadius: BorderRadius.circular(8),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                decoration: BoxDecoration(
+                  color: canGoNext ? AppColors.primary : AppColors.cardDark,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Suivant',
+                      style: TextStyle(
+                        color: canGoNext ? Colors.black : AppColors.textSecondary,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Icon(Icons.arrow_forward_ios, size: 14, color: canGoNext ? Colors.black : AppColors.textSecondary),
+                  ],
+                ),
+              ),
             ),
-            onPressed: currentPage < totalPages - 1 ? () => onPageChanged(currentPage + 1) : null,
-            icon: const Icon(Icons.chevron_right, size: 20),
-            label: const Text('Suivant', style: TextStyle(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
