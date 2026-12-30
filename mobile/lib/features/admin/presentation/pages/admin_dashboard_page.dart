@@ -35,32 +35,38 @@ class _AdminDashboardPageState extends State<AdminDashboardPage> {
     final totalPages = (totalItems / _rowsPerPage).ceil();
     if (totalPages <= 1) return const SizedBox.shrink();
 
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+    return Container(
+      padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+      margin: const EdgeInsets.only(top: 8, bottom: 20),
+      decoration: BoxDecoration(
+        color: AppColors.cardDark,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.primary.withValues(alpha: 0.5)),
+      ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          ElevatedButton(
+          ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.cardDark,
+              backgroundColor: AppColors.surfaceDark,
               foregroundColor: AppColors.textPrimary,
             ),
             onPressed: currentPage > 0 ? () => onPageChanged(currentPage - 1) : null,
-            child: const Text('Précédent'),
+            icon: const Icon(Icons.chevron_left, size: 18),
+            label: const Text('Précédent'),
           ),
-          const SizedBox(width: 16),
           Text(
             'Page ${currentPage + 1} sur $totalPages',
-            style: const TextStyle(color: AppColors.textSecondary, fontSize: 13),
+            style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.bold, fontSize: 13),
           ),
-          const SizedBox(width: 16),
-          ElevatedButton(
+          ElevatedButton.icon(
             style: ElevatedButton.styleFrom(
-              backgroundColor: AppColors.cardDark,
+              backgroundColor: AppColors.surfaceDark,
               foregroundColor: AppColors.textPrimary,
             ),
             onPressed: currentPage < totalPages - 1 ? () => onPageChanged(currentPage + 1) : null,
-            child: const Text('Suivant'),
+            icon: const Icon(Icons.chevron_right, size: 18),
+            label: const Text('Suivant'),
           ),
         ],
       ),
