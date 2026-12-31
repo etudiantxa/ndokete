@@ -53,94 +53,106 @@ class _OnboardingPageState extends State<OnboardingPage> {
     return Scaffold(
       backgroundColor: AppColors.backgroundDark,
       body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
-            child: Column(
-              children: [
-                // Skip button
-                Align(
-                  alignment: Alignment.topRight,
-                  child: TextButton(
-                    onPressed: () => context.go('/login'),
-                    child: const Text(
-                      'Passer',
-                      style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
-                    ),
+        child: Stack(
+          children: [
+            // Bouton Passer ancré tout en haut à droite de l'écran entier
+            Positioned(
+              top: 8,
+              right: 24,
+              child: TextButton(
+                onPressed: () => context.go('/login'),
+                child: const Text(
+                  'Passer',
+                  style: TextStyle(
+                    color: AppColors.textSecondary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.bold,
                   ),
                 ),
+              ),
+            ),
 
-                // Page content
-                Expanded(
-                  child: PageView.builder(
-                    controller: _pageController,
-                    onPageChanged: (page) => setState(() => _currentPage = page),
-                    itemCount: _pages.length,
-                    itemBuilder: (_, index) => _OnboardingPageView(data: _pages[index]),
-                  ),
-                ),
+            // Contenu centré avec une largeur maximale élargie à 480 px
+            Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 480),
+                child: Column(
+                  children: [
+                    const SizedBox(height: 48),
 
-                // Dots indicator
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: List.generate(
-                    _pages.length,
-                    (index) => AnimatedContainer(
-                      duration: const Duration(milliseconds: 300),
-                      margin: const EdgeInsets.symmetric(horizontal: 4),
-                      width: _currentPage == index ? 24 : 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: _currentPage == index
-                            ? AppColors.primary
-                            : AppColors.dividerDark,
-                        borderRadius: BorderRadius.circular(4),
+                    // Page content
+                    Expanded(
+                      child: PageView.builder(
+                        controller: _pageController,
+                        onPageChanged: (page) => setState(() => _currentPage = page),
+                        itemCount: _pages.length,
+                        itemBuilder: (_, index) => _OnboardingPageView(data: _pages[index]),
                       ),
                     ),
-                  ),
-                ),
 
-                const SizedBox(height: 24),
-
-                // CTA Button
-                Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 24),
-                  child: ElevatedButton(
-                    onPressed: _nextPage,
-                    child: Text(
-                      _currentPage < _pages.length - 1 ? 'Suivant' : 'Commencer',
-                      style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                    ),
-                  ),
-                ),
-
-                const SizedBox(height: 16),
-
-                // Login link
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    const Text(
-                      'Déjà un compte ? ',
-                      style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
-                    ),
-                    GestureDetector(
-                      onTap: () => context.go('/login'),
-                      child: const Text(
-                        'Se connecter',
-                        style: TextStyle(
-                          color: AppColors.primary,
-                          fontSize: 14,
-                          fontWeight: FontWeight.w600,
+                    // Dots indicator
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: List.generate(
+                        _pages.length,
+                        (index) => AnimatedContainer(
+                          duration: const Duration(milliseconds: 300),
+                          margin: const EdgeInsets.symmetric(horizontal: 4),
+                          width: _currentPage == index ? 24 : 8,
+                          height: 8,
+                          decoration: BoxDecoration(
+                            color: _currentPage == index
+                                ? AppColors.primary
+                                : AppColors.dividerDark,
+                            borderRadius: BorderRadius.circular(4),
+                          ),
                         ),
                       ),
                     ),
+
+                    const SizedBox(height: 24),
+
+                    // CTA Button
+                    Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 32),
+                      child: ElevatedButton(
+                        onPressed: _nextPage,
+                        child: Text(
+                          _currentPage < _pages.length - 1 ? 'Suivant' : 'Commencer',
+                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    // Login link
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Text(
+                          'Déjà un compte ? ',
+                          style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
+                        ),
+                        GestureDetector(
+                          onTap: () => context.go('/login'),
+                          child: const Text(
+                            'Se connecter',
+                            style: TextStyle(
+                              color: AppColors.primary,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 24),
                   ],
                 ),
-                const SizedBox(height: 24),
-              ],
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );
@@ -173,7 +185,7 @@ class _OnboardingPageView extends StatelessWidget {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          const SizedBox(height: 16),
+          const SizedBox(height: 12),
           // Illustration Carrée (environ 320 px, BoxFit.contain)
           Container(
             width: 320,
@@ -193,13 +205,13 @@ class _OnboardingPageView extends StatelessWidget {
               ),
             ),
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: 24),
           Text(
             data.title,
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: AppColors.textPrimary,
-              fontSize: 26,
+              fontSize: 28,
               fontWeight: FontWeight.w700,
               height: 1.2,
             ),
@@ -210,7 +222,7 @@ class _OnboardingPageView extends StatelessWidget {
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: AppColors.primary,
-              fontSize: 15,
+              fontSize: 16,
               fontWeight: FontWeight.w500,
             ),
           ),
@@ -220,7 +232,7 @@ class _OnboardingPageView extends StatelessWidget {
             textAlign: TextAlign.center,
             style: const TextStyle(
               color: AppColors.textSecondary,
-              fontSize: 13,
+              fontSize: 14,
               height: 1.5,
             ),
           ),
