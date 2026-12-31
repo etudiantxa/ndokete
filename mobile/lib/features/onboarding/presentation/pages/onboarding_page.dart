@@ -133,32 +133,34 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
                     const SizedBox(height: 24),
 
-                    // CTA Buttons (Précédent / Suivant)
+                    // CTA Buttons (Précédent / Suivant) - Même taille, même couleur et même design
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 32),
                       child: Row(
                         children: [
                           if (_currentPage > 0) ...[
                             Expanded(
-                              flex: 1,
-                              child: OutlinedButton.icon(
+                              child: ElevatedButton(
                                 onPressed: _previousPage,
-                                style: OutlinedButton.styleFrom(
-                                  foregroundColor: AppColors.textPrimary,
-                                  side: const BorderSide(color: AppColors.dividerDark),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: AppColors.primary,
+                                  foregroundColor: Colors.black,
                                   padding: const EdgeInsets.symmetric(vertical: 14),
                                 ),
-                                icon: const Icon(Icons.arrow_back, size: 16),
-                                label: const Text('Précédent', style: TextStyle(fontWeight: FontWeight.w600)),
+                                child: const Text(
+                                  'Précédent',
+                                  style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                                ),
                               ),
                             ),
-                            const SizedBox(width: 12),
+                            const SizedBox(width: 16),
                           ],
                           Expanded(
-                            flex: 2,
                             child: ElevatedButton(
                               onPressed: _nextPage,
                               style: ElevatedButton.styleFrom(
+                                backgroundColor: AppColors.primary,
+                                foregroundColor: Colors.black,
                                 padding: const EdgeInsets.symmetric(vertical: 14),
                               ),
                               child: Text(
