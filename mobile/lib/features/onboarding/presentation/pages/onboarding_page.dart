@@ -48,6 +48,15 @@ class _OnboardingPageState extends State<OnboardingPage> {
     }
   }
 
+  void _previousPage() {
+    if (_currentPage > 0) {
+      _pageController.previousPage(
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeInOut,
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -55,6 +64,18 @@ class _OnboardingPageState extends State<OnboardingPage> {
       body: SafeArea(
         child: Stack(
           children: [
+            // Bouton Retour Flèche ancré en haut à gauche (visible si page > 0)
+            if (_currentPage > 0)
+              Positioned(
+                top: 8,
+                left: 16,
+                child: IconButton(
+                  icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.textPrimary, size: 20),
+                  tooltip: 'Précédent',
+                  onPressed: _previousPage,
+                ),
+              ),
+
             // Bouton Passer ancré tout en haut à droite de l'écran entier
             Positioned(
               top: 8,
@@ -112,15 +133,41 @@ class _OnboardingPageState extends State<OnboardingPage> {
 
                     const SizedBox(height: 24),
 
-                    // CTA Button
+                    // CTA Buttons (Précédent / Suivant)
                     Padding(
                       padding: const EdgeInsets.symmetric(horizontal: 32),
-                      child: ElevatedButton(
-                        onPressed: _nextPage,
-                        child: Text(
-                          _currentPage < _pages.length - 1 ? 'Suivant' : 'Commencer',
-                          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
-                        ),
+                      child: Row(
+                        children: [
+                          if (_currentPage > 0) ...[
+                            Expanded(
+                              flex: 1,
+                              child: OutlinedButton.icon(
+                                onPressed: _previousPage,
+                                style: OutlinedButton.styleFrom(
+                                  foregroundColor: AppColors.textPrimary,
+                                  side: const BorderSide(color: AppColors.dividerDark),
+                                  padding: const EdgeInsets.symmetric(vertical: 14),
+                                ),
+                                icon: const Icon(Icons.arrow_back, size: 16),
+                                label: const Text('Précédent', style: TextStyle(fontWeight: FontWeight.w600)),
+                              ),
+                            ),
+                            const SizedBox(width: 12),
+                          ],
+                          Expanded(
+                            flex: 2,
+                            child: ElevatedButton(
+                              onPressed: _nextPage,
+                              style: ElevatedButton.styleFrom(
+                                padding: const EdgeInsets.symmetric(vertical: 14),
+                              ),
+                              child: Text(
+                                _currentPage < _pages.length - 1 ? 'Suivant' : 'Commencer',
+                                style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
 
