@@ -110,6 +110,12 @@ export class AuthService {
           );
         }
       }
+
+      // 3. Envoyer un e-mail professionnel de bienvenue au nouvel utilisateur via Resend
+      const nameOrBusiness = dto.role === Role.ARTISAN ? dto.businessName : `${dto.firstName ?? ''} ${dto.lastName ?? ''}`.trim();
+      this.mailService.sendWelcomeEmail(user.email, dto.role, nameOrBusiness).catch((err) =>
+        this.logger.error(`Erreur arrière-plan e-mail de bienvenue: ${err.message}`),
+      );
     } catch (notifError) {
       console.error('Erreur non bloquante lors des notifications d’inscription:', notifError);
     }
